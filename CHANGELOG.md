@@ -1,4 +1,12 @@
-# v0.12.2 - 2026-11-26 (Latest)
+# v0.12.3 - 2026-11-29 (Latest)
+
+- Added a **Discussion** tab to Mock Test results with threaded replies, `#Q.No.` question references, `@username` mentions and notifications.
+- Added basic client-side profanity moderation for discussion comments.
+- Mock schedule and start notifications are now sent only to users of that mock's branch.
+- Fixed peer-stat option distribution to ignore attempts without selected option indices in the total count.
+- Added an in-app superuser mode to preview private leaderboards and profiles without changing their visibility settings.
+
+# v0.12.2 - 2026-11-26
 
 - Fixed time taken in Mock Test Leaderboard.
 - Fixed theming in few components.
