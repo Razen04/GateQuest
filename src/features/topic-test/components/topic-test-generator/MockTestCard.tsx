@@ -61,13 +61,18 @@ const STATE_CHIP: Record<MockState, { text: string; cls: string }> = {
     },
 };
 
-function ctaFor(mock: ResolvedMock): CtaSpec {
+function ctaFor(mock: ResolvedMock, superuser = false): CtaSpec {
     if (isMockBlocked(mock)) {
         return {
             label: 'Finish ongoing test',
             variant: 'muted',
             disabled: true,
         };
+    }
+    // A superuser who never attempted a closed mock has no score/analysis to
+    // view — jump straight to the private leaderboard preview instead.
+    if (superuser && mock.state === 'open') {
+        return { label: 'Show Leaderboard', variant: 'secondary' };
     }
     switch (mock.state) {
         case 'login_required':
@@ -124,11 +129,16 @@ function timingText(mock: ResolvedMock): string {
 interface MockTestCardProps {
     mock: ResolvedMock;
     onSelect: (mock: ResolvedMock) => void;
+    superuser?: boolean;
 }
 
-const MockTestCard = ({ mock, onSelect }: MockTestCardProps) => {
+const MockTestCard = ({
+    mock,
+    onSelect,
+    superuser = false,
+}: MockTestCardProps) => {
     const chip = STATE_CHIP[mock.state];
-    const cta = ctaFor(mock);
+    const cta = ctaFor(mock, superuser);
     const disabled = cta.disabled === true;
     const showSeries = mock.seriesNumber != null && mock.seriesNumber < 9000;
 

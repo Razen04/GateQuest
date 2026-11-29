@@ -7,7 +7,6 @@ import {
     GithubLogo,
     Info,
     Notification,
-    ShieldIcon,
     Star,
     UserCircleDashedIcon,
 } from '@phosphor-icons/react';
@@ -17,7 +16,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import Changelog from '@/shared/components/Changelog';
 import NotificationDialog from '@/shared/components/NotificationDialog';
 import useWindowSize from '@/shared/hooks/useWindowSize';
-import { isSuperuser } from '@/shared/utils/superuser';
 import { useAuthStore } from '../stores/useAuthStore';
 
 const springTransition = {
@@ -276,16 +274,6 @@ const Navbar = () => {
                     </a>
 
                     <Changelog />
-
-                    {isSuperuser(user?.notification_tags) && (
-                        <button
-                            onClick={() => navigate('/admin')}
-                            aria-label="Admin preview"
-                            className="flex h-8 w-8 items-center justify-center border border-border bg-card text-muted-foreground transition-all hover:text-foreground"
-                        >
-                            <ShieldIcon size={17} weight="fill" />
-                        </button>
-                    )}
 
                     <button
                         onClick={() => navigate('/donate')}
