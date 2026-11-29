@@ -19,6 +19,7 @@ import {
     useParams,
     useSearchParams,
 } from 'react-router-dom';
+import { useAuthStore } from '@/app/stores/useAuthStore';
 import AnimatedTabs, { type TabItem } from '@/shared/components/AnimatedTabs';
 import ModernLoader from '@/shared/components/ModernLoader';
 import PageHeader from '@/shared/components/PageHeader';
@@ -29,6 +30,7 @@ import type {
 } from '@/shared/types/mock';
 import type { Attempt } from '@/shared/types/storage';
 import { containerVariants } from '@/shared/utils/motionVariants';
+import { isSuperuser } from '@/shared/utils/superuser';
 import {
     getMockAnalysis,
     getMockSummary,
@@ -107,14 +109,17 @@ function LockedTab() {
 }
 
 export default function MockTestResult() {
-    const { testId } = useParams<{ testId: string }>();
+    const { testId, mockId } = useParams<{ testId: string; mockId: string }>();
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
+    const userTags = useAuthStore((s) => s.user?.notification_tags);
+    // Superusers can open a mock-level preview without a session.
+    const isPreview = Boolean(mockId);
 
     const [summary, setSummary] = useState<
         MockSummaryResponse | { error: string } | null
     >(null);
-    const [summaryLoading, setSummaryLoading] = useState(true);
+    const [summaryLoading, setSummaryLoading] = useState(!isPreview);
 
     const [analysis, setAnalysis] = useState<
         MockAnalysisResponse | { error: string } | null
@@ -128,18 +133,20 @@ export default function MockTestResult() {
     const [practiceError, setPracticeError] = useState<string | null>(null);
     const requestedTab = searchParams.get('tab') as TabId | null;
     const [activeTab, setActiveTab] = useState<TabId>(
-        requestedTab && TAB_IDS.includes(requestedTab)
-            ? requestedTab
-            : 'analysis'
+        isPreview
+            ? 'leaderboard'
+            : requestedTab && TAB_IDS.includes(requestedTab)
+              ? requestedTab
+              : 'analysis'
     );
 
     const fetchSummary = useCallback(async () => {
-        if (!testId) return;
+        if (!testId || isPreview) return;
         setSummaryLoading(true);
         const res = await getMockSummary(testId);
         setSummary(res);
         setSummaryLoading(false);
-    }, [testId]);
+    }, [testId, isPreview]);
 
     useEffect(() => {
         void fetchSummary();
@@ -228,6 +235,66 @@ export default function MockTestResult() {
         [attempts]
     );
     const analysisData = useTestAnalysis(orderedAttempts as FullAttempt[]);
+
+    // Superuser preview of a mock they have not attempted: only the two tabs
+    // that have data at the mock level. Every hook above still runs normally.
+    if (isPreview) {
+        if (!isSuperuser(userTags)) return <Navigate to="/" replace />;
+        const previewTabs: TabItem[] = [
+            {
+                id: 'discussion',
+                label: 'Discussion',
+                icon: <ChatCircleIcon size={15} />,
+                activeIcon: <ChatCircleIcon size={15} weight="fill" />,
+            },
+            {
+                id: 'leaderboard',
+                label: 'Leaderboard',
+                icon: <TrophyIcon size={15} />,
+                activeIcon: <TrophyIcon size={15} weight="fill" />,
+            },
+        ];
+        const previewTab =
+            activeTab === 'discussion' ? 'discussion' : 'leaderboard';
+
+        return (
+            <TestPageShell
+                onBack={() => navigate(PICKER_PATH)}
+                backLabel="Back to Mock Tests"
+                maxWidth="max-w-7xl"
+            >
+                <div className="mb-6 border border-chart-4/40 bg-chart-4/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-chart-4">
+                    Admin preview — you have not attempted this mock.
+                </div>
+                <AnimatedTabs
+                    tabs={previewTabs}
+                    activeTab={previewTab}
+                    onChange={(id) => setActiveTab(id as TabId)}
+                    className="mb-6"
+                />
+                <motion.div
+                    key={previewTab}
+                    variants={containerVariants}
+                    initial="hidden"
+                    animate="visible"
+                >
+                    {previewTab === 'discussion' ? (
+                        <DiscussionTab
+                            mockId={mockId as string}
+                            testId={mockId as string}
+                            questionCount={0}
+                            analysisUnlocked={false}
+                        />
+                    ) : (
+                        <FullMockLeaderboard
+                            mockId={mockId as string}
+                            embedded
+                        />
+                    )}
+                </motion.div>
+            </TestPageShell>
+        );
+    }
 
     if (!testId) return <Navigate to={PICKER_PATH} replace />;
 

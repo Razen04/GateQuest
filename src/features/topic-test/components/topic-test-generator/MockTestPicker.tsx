@@ -2,8 +2,10 @@ import { Clock } from '@phosphor-icons/react';
 import { motion } from 'framer-motion';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuthStore } from '@/app/stores/useAuthStore';
 import type { MockState, ResolvedMock } from '@/shared/types/mock';
 import { containerVariants, itemVariants } from '@/shared/utils/motionVariants';
+import { isSuperuser } from '@/shared/utils/superuser';
 import { useMockCatalog } from '../../hooks/useMockCatalog';
 import { isMockBlocked } from '../../utils/mockState';
 import MockAnnouncementDialog from '../mock/MockAnnouncementDialog';
@@ -36,6 +38,8 @@ const FILTER_LABELS: Record<Filter, string> = {
 
 const MockTestPicker = () => {
     const navigate = useNavigate();
+    const userTags = useAuthStore((s) => s.user?.notification_tags);
+    const superuser = isSuperuser(userTags);
     const { mocks, loading, error } = useMockCatalog();
     const [filter, setFilter] = useState<Filter>('all');
 
@@ -72,6 +76,10 @@ const MockTestPicker = () => {
 
     const handleSelect = (mock: ResolvedMock) => {
         if (isMockBlocked(mock)) return;
+        if (superuser && mock.state === 'open') {
+            navigate(`/mock-tests/result/preview/${mock.mockId}`);
+            return;
+        }
         switch (mock.state) {
             case 'login_required':
                 navigate('/');
@@ -190,6 +198,7 @@ const MockTestPicker = () => {
                             key={mock.mockId}
                             mock={mock}
                             onSelect={handleSelect}
+                            superuser={superuser}
                         />
                     ))}
                 </div>
