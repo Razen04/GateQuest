@@ -216,6 +216,90 @@ export type Database = {
                     },
                 ];
             };
+            discussion_reports: {
+                Row: {
+                    created_at: string;
+                    discussion_id: number;
+                    id: number;
+                    reason: string;
+                    reporter_id: string | null;
+                };
+                ComputedFields: never;
+                Insert: {
+                    created_at?: string;
+                    discussion_id: number;
+                    id?: number;
+                    reason: string;
+                    reporter_id?: string | null;
+                };
+                Update: {
+                    created_at?: string;
+                    discussion_id?: number;
+                    id?: number;
+                    reason?: string;
+                    reporter_id?: string | null;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: 'discussion_reports_discussion_id_fkey';
+                        columns: ['discussion_id'];
+                        isOneToOne: false;
+                        referencedRelation: 'mock_discussions';
+                        referencedColumns: ['id'];
+                    },
+                ];
+            };
+            mock_discussions: {
+                Row: {
+                    body: string;
+                    created_at: string;
+                    deleted_at: string | null;
+                    hidden_at: string | null;
+                    hidden_reason: string | null;
+                    id: number;
+                    mock_id: string;
+                    parent_id: number | null;
+                    reviewed_at: string | null;
+                    updated_at: string;
+                    user_id: string | null;
+                };
+                ComputedFields: never;
+                Insert: {
+                    body: string;
+                    created_at?: string;
+                    deleted_at?: string | null;
+                    hidden_at?: string | null;
+                    hidden_reason?: string | null;
+                    id?: number;
+                    mock_id: string;
+                    parent_id?: number | null;
+                    reviewed_at?: string | null;
+                    updated_at?: string;
+                    user_id?: string | null;
+                };
+                Update: {
+                    body?: string;
+                    created_at?: string;
+                    deleted_at?: string | null;
+                    hidden_at?: string | null;
+                    hidden_reason?: string | null;
+                    id?: number;
+                    mock_id?: string;
+                    parent_id?: number | null;
+                    reviewed_at?: string | null;
+                    updated_at?: string;
+                    user_id?: string | null;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: 'mock_discussions_parent_id_fkey';
+                        columns: ['parent_id'];
+                        isOneToOne: false;
+                        referencedRelation: 'mock_discussions';
+                        referencedColumns: ['id'];
+                    },
+                ];
+            };
             mock_questions: {
                 Row: {
                     mock_id: string;
@@ -1341,6 +1425,14 @@ export type Database = {
             };
             get_mock_analysis: { Args: { p_test_id: string }; Returns: Json };
             get_mock_catalog: { Args: { p_branch_id: string }; Returns: Json };
+            get_mock_discussions: {
+                Args: {
+                    p_cursor?: number | null;
+                    p_limit?: number;
+                    p_mock_id: string;
+                };
+                Returns: Json;
+            };
             get_mock_leaderboard: {
                 Args: { p_mock_id: string };
                 Returns: Json;

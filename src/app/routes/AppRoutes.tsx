@@ -31,6 +31,7 @@ const PracticeCard = lazy(
     () => import('@/features/practice/components/PracticeCard')
 );
 const About = lazy(() => import('@/features/about/pages/AboutPage'));
+const AdminPage = lazy(() => import('@/features/admin/pages/AdminPage'));
 const DonationPage = lazy(
     () => import('@/features/donations/pages/DonationsPage')
 );
@@ -141,6 +142,7 @@ export default function AppRoutes() {
                     {/* Miscellaneous */}
                     <Route path="about" element={<About landing={false} />} />
                     <Route path="donate" element={<DonationPage />} />
+                    <Route path="admin" element={<AdminPage />} />
 
                     {/* Revision */}
                     <Route path="revision" element={<SmartRevision />} />

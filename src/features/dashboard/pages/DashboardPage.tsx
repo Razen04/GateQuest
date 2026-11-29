@@ -24,7 +24,10 @@ import {
     formatCountdown,
     formatDateTime,
 } from '@/features/topic-test/utils/mockFormat';
-import { pickHeroMock } from '@/features/topic-test/utils/mockState';
+import {
+    pickHeroMock,
+    pickUpcomingMock,
+} from '@/features/topic-test/utils/mockState';
 import Branding from '@/shared/components/Branding';
 import ModernLoader from '@/shared/components/ModernLoader';
 import { Button } from '@/shared/components/ui/button';
@@ -48,35 +51,48 @@ const Dashboard = () => {
     const [currentSlide, setCurrentSlide] = useState(0);
     const [isPaused, setIsPaused] = useState(false);
 
-    // A live / resumable / imminent mock takes over the greeting card.
+    // A resumable / live / <24h mock pins the hero. Any other scheduled mock
+    // still appears as a normal rotating slide alongside Overview and promo.
     // The catalog ticks once a second, so countdowns stay accurate.
     const { mocks: mockCatalog } = useMockCatalog();
-    const heroMock = useMemo(() => pickHeroMock(mockCatalog), [mockCatalog]);
-    const heroMockId = heroMock?.mockId ?? null;
+    const pinnedMock = useMemo(() => pickHeroMock(mockCatalog), [mockCatalog]);
+    const pinnedMockId = pinnedMock?.mockId ?? null;
+    const featuredMock = useMemo(
+        () => pinnedMock ?? pickUpcomingMock(mockCatalog),
+        [pinnedMock, mockCatalog]
+    );
+    const featuredMockId = featuredMock?.mockId ?? null;
+    const slideCount = featuredMockId ? 3 : 2;
 
     const prefersReducedMotion = useMemo(() => {
         if (typeof window === 'undefined') return false;
         return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     }, []);
 
-    // Slide 2 only exists while a hero mock is pinned. Reset back to
-    // the greeting when it disappears so a later rotation is valid.
+    // The mock slide disappears when there is no scheduled/pinned mock.
+    // Reset to the greeting so a later rotation is valid.
     useEffect(() => {
-        if (!heroMockId) {
+        if (!featuredMockId) {
             setCurrentSlide((prev) => (prev === 2 ? 0 : prev));
         }
-    }, [heroMockId]);
+    }, [featuredMockId]);
 
-    // Auto-advance every 5s. Resets whenever slide changes (manual or
-    // auto), pauses on hover, is skipped entirely for reduced-motion
-    // users, and stops while a mock is pinned.
+    // Auto-advance every 5s. Pauses on hover, is skipped for reduced-motion
+    // users, and stops only while a mock is pinned (<24h / live / resumable).
+    // A far-future mock rotates in like the other slides.
     useEffect(() => {
-        if (heroMockId || isPaused || prefersReducedMotion) return;
+        if (pinnedMockId || isPaused || prefersReducedMotion) return;
         const t = setTimeout(() => {
-            setCurrentSlide((prev) => (prev + 1) % 2);
+            setCurrentSlide((prev) => (prev + 1) % slideCount);
         }, 5000);
         return () => clearTimeout(t);
-    }, [heroMockId, currentSlide, isPaused, prefersReducedMotion]);
+    }, [
+        pinnedMockId,
+        currentSlide,
+        isPaused,
+        prefersReducedMotion,
+        slideCount,
+    ]);
 
     useEffect(() => {
         useStatsStore.getState().updateStats();
@@ -103,22 +119,22 @@ const Dashboard = () => {
     const userProgress = stats?.progress || 0;
     const userAccuracy = stats?.accuracy || 0;
 
-    // A pinned mock always renders as slide 2, regardless of the last
-    // manual slide. No fade-in delay — the hero should read instantly.
-    const activeSlide = heroMockId ? 2 : currentSlide;
+    // A pinned mock always renders as slide 2. Otherwise the featured mock
+    // is just another slide in the rotation.
+    const activeSlide = pinnedMockId ? 2 : currentSlide;
     const heroIsLive =
-        heroMock?.state === 'live' || heroMock?.state === 'resumable';
-    const heroIsResumable = heroMock?.state === 'resumable';
+        featuredMock?.state === 'live' || featuredMock?.state === 'resumable';
+    const heroIsResumable = featuredMock?.state === 'resumable';
 
     const handleHeroAction = () => {
-        if (!heroMock) return;
+        if (!featuredMock) return;
 
-        if (heroIsResumable && heroMock.sessionId) {
-            navigate(`/mock-tests/attempt/${heroMock.sessionId}`);
+        if (heroIsResumable && featuredMock.sessionId) {
+            navigate(`/mock-tests/attempt/${featuredMock.sessionId}`);
             return;
         }
 
-        navigate(`/mock-tests/${heroMock.mockId}`);
+        navigate(`/mock-tests/${featuredMock.mockId}`);
     };
 
     return (
@@ -144,9 +160,12 @@ const Dashboard = () => {
 
                     {/* Slide indicators — top right. Hidden while a
                         mock is pinned: the hero stays on it. */}
-                    {!heroMockId && (
+                    {!pinnedMockId && (
                         <div className="absolute right-4 top-4 z-20 flex items-center gap-1.5">
-                            {[0, 1].map((i) => (
+                            {Array.from(
+                                { length: slideCount },
+                                (_, i) => i
+                            ).map((i) => (
                                 <button
                                     key={i}
                                     onClick={() => setCurrentSlide(i)}
@@ -267,7 +286,7 @@ const Dashboard = () => {
                     </motion.div>
 
                     {/* ── Slide 2: Pinned live / upcoming mock ────────────── */}
-                    {heroMock && (
+                    {featuredMock && (
                         <motion.div
                             animate={{
                                 opacity: activeSlide === 2 ? 1 : 0,
@@ -302,7 +321,7 @@ const Dashboard = () => {
                                 </span>
 
                                 <h1 className="font-['Sora',sans-serif] text-2xl font-extrabold tracking-tight text-card-foreground sm:text-4xl">
-                                    {heroMock.label}
+                                    {featuredMock.label}
                                 </h1>
 
                                 <p className="max-w-xl text-sm leading-relaxed font-normal text-muted-foreground sm:text-base">
@@ -312,27 +331,28 @@ const Dashboard = () => {
                                     <span className="font-mono font-semibold text-foreground">
                                         {formatCountdown(
                                             heroIsLive
-                                                ? heroMock.secondsUntilEnd
-                                                : heroMock.secondsUntilStart
+                                                ? featuredMock.secondsUntilEnd
+                                                : featuredMock.secondsUntilStart
                                         )}
                                     </span>
                                     {' · '}
-                                    {heroMock.questionCount} questions ·{' '}
-                                    {heroMock.totalMarks} marks
+                                    {featuredMock.questionCount} questions ·{' '}
+                                    {featuredMock.totalMarks} marks
                                 </p>
 
-                                {(heroMock.blurb || heroMock.announcement) && (
+                                {(featuredMock.blurb ||
+                                    featuredMock.announcement) && (
                                     <p className="max-w-xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                                        {heroMock.blurb ||
-                                            heroMock.announcement}
+                                        {featuredMock.blurb ||
+                                            featuredMock.announcement}
                                     </p>
                                 )}
 
-                                {heroMock.state === 'upcoming' && (
+                                {featuredMock.state === 'upcoming' && (
                                     <p className="font-mono text-xs text-muted-foreground">
                                         {formatDateTime(
                                             new Date(
-                                                heroMock.startsAt
+                                                featuredMock.startsAt
                                             ).toISOString()
                                         )}
                                     </p>
@@ -375,8 +395,8 @@ const Dashboard = () => {
                                     All mocks
                                 </Button>
 
-                                {heroMock.state === 'upcoming' && (
-                                    <AddToCalendarButton mock={heroMock} />
+                                {featuredMock.state === 'upcoming' && (
+                                    <AddToCalendarButton mock={featuredMock} />
                                 )}
                             </div>
                         </motion.div>

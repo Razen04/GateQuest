@@ -133,6 +133,8 @@ export interface MockLeaderboardEntry {
 /** Return shape of `get_mock_leaderboard`. */
 export type MockLeaderboardResponse =
     | {
+          /** Present only when a superuser is previewing an unpublished board. */
+          admin_preview?: boolean;
           top: MockLeaderboardEntry[];
           my_rank: number | null;
           total_participants: number;

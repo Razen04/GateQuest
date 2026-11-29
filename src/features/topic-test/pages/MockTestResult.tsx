@@ -2,6 +2,7 @@ import {
     ArrowsClockwiseIcon,
     ArrowUpRightIcon,
     ChartLineUpIcon,
+    ChatCircleIcon,
     Clock,
     ListChecks,
     LockIcon,
@@ -11,7 +12,13 @@ import {
 } from '@phosphor-icons/react';
 import { motion } from 'framer-motion';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import {
+    Link,
+    Navigate,
+    useNavigate,
+    useParams,
+    useSearchParams,
+} from 'react-router-dom';
 import AnimatedTabs, { type TabItem } from '@/shared/components/AnimatedTabs';
 import ModernLoader from '@/shared/components/ModernLoader';
 import PageHeader from '@/shared/components/PageHeader';
@@ -29,6 +36,7 @@ import {
 } from '../api/mockTest';
 import { fetchAttemptsWithQuestions } from '../api/topicTest';
 import { AttemptCountsStrip } from '../components/AttemptCountsStrip';
+import { DiscussionTab } from '../components/mock/DiscussionTab';
 import { FullMockLeaderboard } from '../components/mock/leaderboard/FullMockLeaderboard';
 import MockResultsEmbargo from '../components/mock/MockResultsEmbargo';
 import { StatMetricCard } from '../components/StatMetricCard';
@@ -48,11 +56,31 @@ const PICKER_PATH = '/topic-test-generate?tab=mocks';
 
 type TabId =
     | 'analysis'
+    | 'discussion'
     | 'questions'
     | 'difficulty'
     | 'topic'
     | 'pacing'
     | 'leaderboard';
+
+const TAB_IDS: TabId[] = [
+    'analysis',
+    'discussion',
+    'questions',
+    'difficulty',
+    'topic',
+    'pacing',
+    'leaderboard',
+];
+
+// Discussion stays open to everyone; the analysis tabs remain gated.
+const LOCKED_TAB_IDS = new Set<TabId>([
+    'questions',
+    'difficulty',
+    'topic',
+    'pacing',
+    'leaderboard',
+]);
 
 /** Locked tab body — the lock icon itself links to the donate page. */
 function LockedTab() {
@@ -81,6 +109,7 @@ function LockedTab() {
 export default function MockTestResult() {
     const { testId } = useParams<{ testId: string }>();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
 
     const [summary, setSummary] = useState<
         MockSummaryResponse | { error: string } | null
@@ -97,7 +126,12 @@ export default function MockTestResult() {
 
     const [startingPractice, setStartingPractice] = useState(false);
     const [practiceError, setPracticeError] = useState<string | null>(null);
-    const [activeTab, setActiveTab] = useState<TabId>('analysis');
+    const requestedTab = searchParams.get('tab') as TabId | null;
+    const [activeTab, setActiveTab] = useState<TabId>(
+        requestedTab && TAB_IDS.includes(requestedTab)
+            ? requestedTab
+            : 'analysis'
+    );
 
     const fetchSummary = useCallback(async () => {
         if (!testId) return;
@@ -315,6 +349,12 @@ export default function MockTestResult() {
             activeIcon: <ChartLineUpIcon size={15} weight="fill" />,
         },
         {
+            id: 'discussion',
+            label: 'Discussion',
+            icon: <ChatCircleIcon size={15} />,
+            activeIcon: <ChatCircleIcon size={15} weight="fill" />,
+        },
+        {
             id: 'questions',
             label: 'Questions',
             icon: tabsLocked ? lock() : <ListChecks size={15} />,
@@ -362,8 +402,11 @@ export default function MockTestResult() {
         },
     ];
 
+    const isTabLocked = (id: string) =>
+        tabsLocked && LOCKED_TAB_IDS.has(id as TabId);
+
     const handleTabChange = (id: string) => {
-        if (tabsLocked && id !== 'analysis') {
+        if (isTabLocked(id)) {
             navigate('/donate');
             return;
         }
@@ -371,7 +414,7 @@ export default function MockTestResult() {
     };
 
     const renderTabContent = () => {
-        if (tabsLocked && activeTab !== 'analysis') return <LockedTab />;
+        if (isTabLocked(activeTab)) return <LockedTab />;
 
         switch (activeTab) {
             case 'analysis':
@@ -541,6 +584,20 @@ export default function MockTestResult() {
                             </div>
                         )}
                     </div>
+                );
+
+            case 'discussion':
+                return summary.mock_id ? (
+                    <DiscussionTab
+                        mockId={summary.mock_id}
+                        testId={testId}
+                        questionCount={orderedAttempts.length}
+                        analysisUnlocked={analysisUnlocked}
+                    />
+                ) : (
+                    <p className="text-sm text-muted-foreground">
+                        Discussion is unavailable for this attempt.
+                    </p>
                 );
 
             case 'questions':

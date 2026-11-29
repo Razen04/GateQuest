@@ -7,6 +7,7 @@ import {
     GithubLogo,
     Info,
     Notification,
+    ShieldIcon,
     Star,
     UserCircleDashedIcon,
 } from '@phosphor-icons/react';
@@ -16,6 +17,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import Changelog from '@/shared/components/Changelog';
 import NotificationDialog from '@/shared/components/NotificationDialog';
 import useWindowSize from '@/shared/hooks/useWindowSize';
+import { isSuperuser } from '@/shared/utils/superuser';
 import { useAuthStore } from '../stores/useAuthStore';
 
 const springTransition = {
@@ -275,6 +277,16 @@ const Navbar = () => {
 
                     <Changelog />
 
+                    {isSuperuser(user?.notification_tags) && (
+                        <button
+                            onClick={() => navigate('/admin')}
+                            aria-label="Admin preview"
+                            className="flex h-8 w-8 items-center justify-center border border-border bg-card text-muted-foreground transition-all hover:text-foreground"
+                        >
+                            <ShieldIcon size={17} weight="fill" />
+                        </button>
+                    )}
+
                     <button
                         onClick={() => navigate('/donate')}
                         aria-label="Support Project"
@@ -299,7 +311,13 @@ const Navbar = () => {
                             />
 
                             {unreadNotifications && (
-                                <span className="absolute top-1 right-1 h-2 w-2 bg-destructive ring-2 ring-background" />
+                                <span className="absolute top-1 right-1 flex h-2.5 w-2.5">
+                                    {/* Pulsating outer glow */}
+                                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-75" />
+
+                                    {/* Solid red notification indicator */}
+                                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-background shadow-[0_0_10px_rgba(239,68,68,1)]" />
+                                </span>
                             )}
                         </button>
 

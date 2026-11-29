@@ -1,3 +1,19 @@
+create or replace function public.is_superuser ()
+    returns boolean
+    language sql
+    stable
+    security definer
+    set search_path = public
+    as $$
+    select exists (
+        select 1
+        from public.users u
+        where u.id = auth.uid ()
+            and u.deleted_at is null
+            and 'role:superuser' = any (coalesce(u.notification_tags, array[]::text[]))
+    );
+$$;
+
 create or replace function public.get_mock_leaderboard (p_mock_id text)
     returns jsonb
     language plpgsql
@@ -8,9 +24,10 @@ create or replace function public.get_mock_leaderboard (p_mock_id text)
 declare
     v_window_end timestamptz;
     v_post_min_tier smallint;
+    v_is_admin boolean := public.is_superuser ();
 begin
     select
-        m.starts_at + make_interval(secs => m.duration_seconds),
+        m.starts_at + make_interval (secs => m.duration_seconds),
         m.post_min_tier
     into
         v_window_end,
@@ -22,12 +39,17 @@ begin
     if not FOUND then
         return jsonb_build_object('error', 'mock_not_found');
     end if;
-    if now() < v_window_end then
-        return jsonb_build_object('error', 'embargoed', 'results_at', v_window_end);
+
+    -- The superuser can preview any leaderboard before release/tier unlock.
+    if not v_is_admin then
+        if now() < v_window_end then
+            return jsonb_build_object('error', 'embargoed', 'results_at', v_window_end);
+        end if;
+        if v_post_min_tier > 0 and coalesce(public.get_my_tier (), 0) < v_post_min_tier then
+            return jsonb_build_object('error', 'tier_required', 'min_tier', v_post_min_tier);
+        end if;
     end if;
-    if v_post_min_tier > 0 and coalesce(public.get_my_tier (), 0) < v_post_min_tier then
-        return jsonb_build_object('error', 'tier_required', 'min_tier', v_post_min_tier);
-    end if;
+
     return ( with first_attempts as (
             select distinct on (user_id)
                 user_id,
@@ -63,18 +85,18 @@ begin
                 first_attempts
     )
             select
-                jsonb_build_object('top', (
+                jsonb_build_object('admin_preview', v_is_admin, 'top', (
                         select
                             coalesce(jsonb_agg(jsonb_build_object('rank', r.rank, 'user_id', r.user_id, 'username', u.username, 'name', u.name, 'avatar', u.avatar, 'tier', case when 'donor:tier-3' = any (u.notification_tags) then
-                                            3
-                                        when 'donor:tier-2' = any (u.notification_tags) then
-                                            2
-                                        when 'donor:tier-1' = any (u.notification_tags) then
-                                            1
-                                        else
-                                            0
-                                        end, 'score', r.score, 'time_seconds', r.time_seconds)
-                                order by r.rank), '[]'::jsonb)
+                                                3
+                                            when 'donor:tier-2' = any (u.notification_tags) then
+                                                2
+                                            when 'donor:tier-1' = any (u.notification_tags) then
+                                                1
+                                            else
+                                                0
+                                            end, 'score', r.score, 'time_seconds', r.time_seconds)
+                                    order by r.rank), '[]'::jsonb)
                         from ranked r
                         join public.users u on u.id = r.user_id
                         where

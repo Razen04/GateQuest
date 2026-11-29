@@ -7,17 +7,19 @@ export function formatDuration(seconds: number): string {
     return rem ? `${h}h ${rem}m` : `${h}h`;
 }
 
-/** 3600 → "1h", 65 → "1m 5s", 8 → "8s", null → "" */
+/** 604800 → "7d", 3600 → "1h", 65 → "1m 5s", 8 → "8s", null → "" */
 export function formatCountdown(seconds: number | null): string {
     if (seconds == null) return '';
     if (seconds <= 0) return '0s';
-    const h = Math.floor(seconds / 3600);
+    const d = Math.floor(seconds / 86400);
+    const h = Math.floor((seconds % 86400) / 3600);
     const m = Math.floor((seconds % 3600) / 60);
     const s = seconds % 60;
     const parts: string[] = [];
+    if (d > 0) parts.push(`${d}d`);
     if (h > 0) parts.push(`${h}h`);
     if (m > 0) parts.push(`${m}m`);
-    if (h === 0 && s > 0) parts.push(`${s}s`);
+    if (d === 0 && h === 0 && s > 0) parts.push(`${s}s`);
     return parts.join(' ') || '0s';
 }
 

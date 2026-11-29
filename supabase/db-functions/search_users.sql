@@ -18,7 +18,7 @@ create or replace function public.search_users (search_term text)
         auth.uid () is not null
         and length(trim(search_term)) >= 2
         and u.deleted_at is null
-        and coalesce(u.is_public, false) = true
+        and (coalesce(u.is_public, false) = true or public.is_superuser ())
         and lower(u.username)
         like lower(trim(search_term)) || '%'
     order by
@@ -30,4 +30,3 @@ create or replace function public.search_users (search_term text)
         u.username
     limit 20;
 $$;
-

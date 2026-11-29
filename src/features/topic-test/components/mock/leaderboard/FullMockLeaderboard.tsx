@@ -147,6 +147,13 @@ export function FullMockLeaderboard({
 
     return (
         <div>
+            {data.admin_preview && (
+                <div className="mb-4 border border-chart-4/40 bg-chart-4/10 px-4 py-2 text-xs font-bold uppercase tracking-wider text-chart-4">
+                    Admin preview — this leaderboard is not published to other
+                    users.
+                </div>
+            )}
+
             {/* Summary banner */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
                 <div>
