@@ -237,3 +237,19 @@ export function pickHeroMock(
 
     return upcoming[0] ?? null;
 }
+
+/**
+ * Earliest scheduled mock, regardless of how far away it is. Used as a
+ * regular rotating hero slide so a mock is always visible on the dashboard
+ * without taking over the greeting card.
+ */
+export function pickUpcomingMock(
+    mocks: ResolvedMock[],
+    now: number = Date.now()
+): ResolvedMock | null {
+    const upcoming = mocks
+        .filter((m) => m.state === 'upcoming' && m.startsAt > now)
+        .sort((a, b) => a.startsAt - b.startsAt);
+
+    return upcoming[0] ?? null;
+}

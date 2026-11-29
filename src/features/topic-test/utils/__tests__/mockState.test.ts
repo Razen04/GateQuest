@@ -5,6 +5,7 @@ import {
     isMockSessionEmbargoed,
     MOCK_HERO_HORIZON_MS,
     pickHeroMock,
+    pickUpcomingMock,
     resolveMockState,
 } from '../mockState';
 
@@ -296,6 +297,22 @@ describe('pickHeroMock', () => {
         );
 
         expect(pickHeroMock([far], NOW)).toBeNull();
+    });
+
+    it('features the soonest upcoming mock even beyond the horizon', () => {
+        const far = upcoming(
+            'far',
+            '2026-12-09T10:00:00Z',
+            '2026-12-09T13:00:00Z'
+        );
+        const nearer = upcoming(
+            'nearer',
+            '2026-12-08T10:00:00Z',
+            '2026-12-08T13:00:00Z'
+        );
+
+        expect(pickUpcomingMock([far, nearer], NOW)?.mockId).toBe('nearer');
+        expect(pickUpcomingMock([], NOW)).toBeNull();
     });
 
     it('ignores completed and closed-window mocks', () => {
