@@ -8,9 +8,13 @@ import { usePresence } from '@/shared/hooks/usePresence';
 import type { Question } from '@/shared/types/storage';
 import type { Database } from '@/shared/types/supabase';
 import { openInAI } from '@/shared/utils/aiPromptUtils';
-import { hasEnoughPeerData } from '../../utils/peerStats';
+import {
+    calculateOptionPercentages,
+    hasEnoughPeerData,
+} from '../../utils/peerStats';
 import {
     getCorrectAnswerText,
+    isMultipleSelection,
     isNumericalQuestion,
 } from '../../utils/questionUtils';
 import ActionButtons from './ActionButtons';
@@ -136,11 +140,13 @@ const QuestionCard = ({
         if (!dist || !hasEnoughPeerData(total) || !question.options?.length)
             return null;
 
-        return question.options.map((_, i) => {
-            const count = dist[String(i)] ?? 0;
-            return Math.round((count / total) * 100);
+        return calculateOptionPercentages({
+            distribution: dist,
+            totalAttempts: total,
+            optionCount: question.options.length,
+            multipleSelection: !!isMultipleSelection(question),
         });
-    }, [peerStats?.data, question.options]);
+    }, [peerStats?.data, question]);
 
     return (
         <div className="mx-auto mt-4 max-w-6xl p-6 pb-20 font-['Manrope'] text-foreground 2xl:max-w-7xl">

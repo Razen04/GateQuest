@@ -11,6 +11,7 @@ with mock_first as (
     select distinct on (t.user_id, a.question_id)
         t.user_id,
         a.question_id,
+        q.question_type,
         a.is_correct as was_correct,
         a.time_spent_seconds as time_taken,
         case when q.question_type = 'numerical' then
@@ -43,6 +44,21 @@ with mock_first as (
         a.question_id,
         coalesce(t.completed_at, t.updated_at, t.created_at),
         a.attempt_order
+), mock_contributions as (
+    -- Numerical questions never have option indices. For MCQ/MSQ a missing
+    -- selection means the answer was revealed without choosing an option;
+    -- counting it would inflate total_attempts without adding to any option.
+    select
+        question_id,
+        user_id,
+        was_correct,
+        time_taken,
+        selected_option_indices
+    from
+        mock_first
+    where
+        question_type = 'numerical'
+        or selected_option_indices is not null
 ), practice_first as (
     select
         uqa.user_id,
@@ -52,9 +68,12 @@ with mock_first as (
         uqa.selected_option_indices
     from
         public.user_question_activity uqa
+        join public.questions q on q.id = uqa.question_id
     where
         uqa.attempt_number = 1
         and uqa.was_correct is not null
+        and (q.question_type = 'numerical'
+            or uqa.selected_option_indices is not null)
         and (p_question_ids is null
             or uqa.question_id = any (p_question_ids))
 ), contributions as (
@@ -67,7 +86,7 @@ with mock_first as (
         time_taken,
         selected_option_indices
     from
-        mock_first
+        mock_contributions
     union all
     select
         p.question_id,
@@ -82,7 +101,7 @@ with mock_first as (
             select
                 1
             from
-                mock_first mf
+                mock_contributions mf
             where
                 mf.user_id = p.user_id
                 and mf.question_id = p.question_id)
@@ -148,7 +167,7 @@ set total_attempts = excluded.total_attempts,
 $$;
 
 comment on function public.refresh_question_peer_stats_for_questions (uuid[]) is
-'Rebuilds question_peer_stats from first practice attempts plus completed official mock attempts. NULL = every question; empty array = no-op.';
+'Rebuilds question_peer_stats from first practice attempts plus completed official mock attempts. MCQ/MSQ contributions without a recorded selection are skipped so option counts match total_attempts. NULL = every question; empty array = no-op.';
 
 revoke all on function public.refresh_question_peer_stats_for_questions (uuid[]) from public;
 
