@@ -1,6 +1,6 @@
 begin;
 select
-    plan (13);
+    plan (15);
 -- Isolate from seed/other fixtures.
 delete from public.topic_tests;
 
@@ -13,6 +13,7 @@ delete from public.mocks;
 \set donor    'd0000001-0000-4000-8000-000000000001'
 \set free     'd0000002-0000-4000-8000-000000000002'
 \set fallback 'd0000003-0000-4000-8000-000000000003'
+\set noanswer 'd0000004-0000-4000-8000-000000000004'
 \set subject  'c0000001-0000-4000-8000-000000000001'
 \set q_mcq    'b0000001-0000-4000-8000-000000000001'
 \set q_msq    'b0000002-0000-4000-8000-000000000002'
@@ -21,12 +22,12 @@ delete from public.mocks;
 \set mock_live   'mock-peer-live'
 -- ─── Users ────────────────────────────────────────────────────────
 insert into auth.users (id, email)
-    values (:'donor', 'peer-donor@test.com'), (:'free', 'peer-free@test.com'), (:'fallback', 'peer-fallback@test.com')
+    values (:'donor', 'peer-donor@test.com'), (:'free', 'peer-free@test.com'), (:'fallback', 'peer-fallback@test.com'), (:'noanswer', 'peer-noanswer@test.com')
 on conflict
     do nothing;
 
 insert into public.users (id, username, name)
-    values (:'donor', 'peer-donor', 'Peer Donor'), (:'free', 'peer-free', 'Peer Free'), (:'fallback', 'peer-fallback', 'Peer Fallback')
+    values (:'donor', 'peer-donor', 'Peer Donor'), (:'free', 'peer-free', 'Peer Free'), (:'fallback', 'peer-fallback', 'Peer Fallback'), (:'noanswer', 'peer-noanswer', 'Peer No Answer')
 on conflict
     do nothing;
 
@@ -42,7 +43,7 @@ update
 set
     notification_tags = array[]::text[]
 where
-    id in (:'free', :'fallback');
+    id in (:'free', :'fallback', :'noanswer');
 
 -- ─── Subject + questions ──────────────────────────────────────────
 insert into public.subjects (id, name, slug, is_universal)
@@ -105,6 +106,11 @@ insert into public.user_question_activity (user_id, question_id, subject, subjec
 insert into public.user_question_activity (user_id, question_id, subject, subject_id, branch_id, was_correct, time_taken, attempt_number, selected_option_indices)
     values (:'fallback', :'q_msq', 'Peer Stats', :'subject', 'cs', false, 45, 1, array[2, 3]);
 
+-- Revealed the answer without selecting anything: the RPC stores
+-- was_correct=false and no indices, so this must not count as an attempt.
+insert into public.user_question_activity (user_id, question_id, subject, subject_id, branch_id, was_correct, time_taken, attempt_number, selected_option_indices)
+    values (:'noanswer', :'q_mcq', 'Peer Stats', :'subject', 'cs', false, 10, 1, null);
+
 -- ─── Full refresh ─────────────────────────────────────────────────
 select
     public.refresh_question_peer_stats ();
@@ -136,6 +142,25 @@ select
                 public.question_peer_stats
             where
                 question_id = :'q_mcq'), '{"0": 2, "1": 1}'::jsonb, 'mcq option distribution uses mock answers');
+
+select
+    is ((
+            select
+                total_attempts
+            from
+                public.question_peer_stats
+            where
+                question_id = :'q_mcq'), 3, 'mcq reveal without a selection is not an attempt');
+
+select
+    is ((
+            select
+                sum(value::int)::int
+            from
+                public.question_peer_stats,
+                jsonb_each(option_distribution)
+            where
+                question_id = :'q_mcq'), 3, 'mcq option counts add up to total attempts');
 
 -- ─── MSQ: skipped mock falls back to practice ──────────────────────
 select

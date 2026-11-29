@@ -1,11 +1,13 @@
 create or replace function public.get_public_profile (p_username text)
     returns jsonb
     language plpgsql
+    stable
     security definer
     set search_path = public
     as $$
 declare
     v_viewer_id uuid := auth.uid ();
+    v_is_admin boolean := public.is_superuser ();
     v_target_user record;
     v_metrics jsonb;
     v_socials record;
@@ -34,7 +36,7 @@ begin
     end if;
     v_is_owner := (v_viewer_id is not null
         and v_viewer_id = v_target_user.id);
-    if not v_target_user.is_public and not v_is_owner then
+    if not v_is_admin and not v_target_user.is_public and not v_is_owner then
         raise exception 'This profile is private.';
     end if;
     v_metrics := public.calc_user_metrics (v_target_user.id);
@@ -58,7 +60,8 @@ begin
         user_id = v_target_user.id;
     v_metrics := v_metrics - 'dashboard_stats';
     v_final_json := jsonb_set(v_metrics, '{profile}', (v_metrics -> 'profile') || jsonb_build_object(
-            'name', case when v_is_owner
+            'name', case when v_is_admin
+                or v_is_owner
                 or v_target_user.show_name then
                 v_target_user.name
             else
