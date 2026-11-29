@@ -1,11 +1,26 @@
 begin;
 select
-    plan (15);
+    plan (18);
 -- Keep the notification dispatch trigger offline during the test.
 set local app.skip_dispatch = 'true';
 -- Isolate from seed/snippet data.
 delete from public.notifications;
 delete from public.mocks;
+-- Two branch-specific users; only the CS user should receive CS mocks.
+\set cs_user  'f1f1f1f1-f1f1-4f1f-8f1f-f1f1f1f1f1f1'
+\set ee_user  'f2f2f2f2-f2f2-4f2f-8f2f-f2f2f2f2f2f2'
+insert into auth.users (id, email)
+values
+    (:'cs_user', 'mock-notify-cs@test.com'),
+    (:'ee_user', 'mock-notify-ee@test.com')
+on conflict
+    do nothing;
+insert into public.users (id, username, name, notification_tags)
+values
+    (:'cs_user', 'mockcs', 'Mock CS', array['branch:cs']),
+    (:'ee_user', 'mockee', 'Mock EE', array['branch:ee'])
+on conflict (id)
+    do update set notification_tags = EXCLUDED.notification_tags;
 -- ─── Partial indexes ──────────────────────────────────────────────
 select
     has_index ('public', 'topic_tests', 'idx_topic_tests_completed_paper', 'completed mock paper index exists');
@@ -29,7 +44,15 @@ select
             from
                 public.notifications
             where
-                title = '📅 New mock scheduled'), '{"type": "broadcast"}'::jsonb, 'schedule broadcast targets everyone');
+                title = '📅 New mock scheduled'), '{"type": "tag", "tag": "branch:cs"}'::jsonb, 'schedule notification targets the CS branch');
+select
+    is ((
+            select
+                audience_ids
+            from
+                public.notifications
+            where
+                title = '📅 New mock scheduled'), array[:'cs_user']::uuid[], 'only the CS user is in the audience');
 select
     is ((
             select
@@ -69,6 +92,22 @@ select
                 public.notifications
             where
                 title = '⏰ Mock starts in 1 minute'), '/topic-test-generate?tab=mocks', 'reminder notification links to the mock tab');
+select
+    is ((
+            select
+                target
+            from
+                public.notifications
+            where
+                title = '⏰ Mock starts in 1 minute'), '{"type": "tag", "tag": "branch:cs"}'::jsonb, 'reminder targets the CS branch');
+select
+    is ((
+            select
+                audience_ids
+            from
+                public.notifications
+            where
+                title = '⏰ Mock starts in 1 minute'), array[:'cs_user']::uuid[], 'only the CS user gets the reminder');
 select
     is ((
             select
