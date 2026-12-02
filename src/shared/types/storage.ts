@@ -124,7 +124,8 @@ export interface Attempt {
     questions?: Question;
     marked_for_review: boolean;
     status: string;
-    is_correct: boolean;
+    /** null means skipped or not yet graded — never display it as incorrect. */
+    is_correct: boolean | null;
     score: number;
     time_spent_seconds: number;
     is_synced: number;

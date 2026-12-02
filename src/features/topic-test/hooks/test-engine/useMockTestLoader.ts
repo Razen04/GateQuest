@@ -29,7 +29,7 @@ const toAttempt = (row: RawJoinedAttempt): Attempt => ({
     user_answer: row.user_answer,
     marked_for_review: row.marked_for_review ?? false,
     status: row.status ?? 'unvisited',
-    is_correct: row.is_correct ?? false,
+    is_correct: row.is_correct,
     score: row.score ?? 0,
     time_spent_seconds: row.time_spent_seconds ?? 0,
     is_synced: 1,
