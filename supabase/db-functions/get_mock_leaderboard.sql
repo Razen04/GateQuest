@@ -1,18 +1,43 @@
-create or replace function public.is_superuser ()
-    returns boolean
+create or replace function public.effective_attempt_seconds (
+    p_started_at timestamptz,
+    p_completed_at timestamptz,
+    p_question_seconds integer,
+    p_window_seconds integer
+)
+    returns integer
     language sql
-    stable
-    security definer
+    immutable
     set search_path = public
     as $$
-    select exists (
-        select 1
-        from public.users u
-        where u.id = auth.uid ()
-            and u.deleted_at is null
-            and 'role:superuser' = any (coalesce(u.notification_tags, array[]::text[]))
-    );
+    with values_ as (
+        select
+            greatest(
+                0,
+                coalesce(
+                    extract(epoch from (p_completed_at - coalesce(p_started_at, p_completed_at)))::int,
+                    0
+                )
+            ) as wall,
+            greatest(0, coalesce(p_question_seconds, 0)) as question_seconds,
+            greatest(0, coalesce(p_window_seconds, 0)) as cap
+    ),
+    clamped as (
+        select
+            wall,
+            case when cap > 0 then least(question_seconds, cap) else question_seconds end as qs
+        from values_
+    )
+    select
+        case
+            when qs <= 0 then wall
+            when wall <= 0 then qs
+            when abs(wall - qs) <= greatest(wall, qs) * 0.25 then wall
+            else qs
+        end
+    from clamped;
 $$;
+
+grant execute on function public.effective_attempt_seconds (timestamptz, timestamptz, integer, integer) to authenticated;
 
 create or replace function public.get_mock_leaderboard (p_mock_id text)
     returns jsonb
@@ -24,14 +49,18 @@ create or replace function public.get_mock_leaderboard (p_mock_id text)
 declare
     v_window_end timestamptz;
     v_post_min_tier smallint;
+    v_duration_seconds integer;
     v_is_admin boolean := public.is_superuser ();
+    v_admin_preview boolean := false;
 begin
     select
         m.starts_at + make_interval (secs => m.duration_seconds),
-        m.post_min_tier
+        m.post_min_tier,
+        coalesce(m.duration_seconds, 0)::int
     into
         v_window_end,
-        v_post_min_tier
+        v_post_min_tier,
+        v_duration_seconds
     from
         public.mocks m
     where
@@ -50,6 +79,17 @@ begin
         end if;
     end if;
 
+    -- Mark as an admin preview only when the superuser has not taken this
+    -- mock (official attempt, re-attempt, or practice run).
+    v_admin_preview := v_is_admin
+        and not exists (
+            select 1
+            from public.topic_tests t
+            where t.user_id = auth.uid ()
+                and t.status = 'completed'
+                and (t.paper_id = p_mock_id or t.paper_id like p_mock_id || '-%')
+        );
+
     return ( with first_attempts as (
             select distinct on (user_id)
                 user_id,
@@ -58,7 +98,12 @@ begin
                 remaining_time_seconds,
                 started_at,
                 created_at,
-                completed_at
+                completed_at,
+                coalesce((
+                    select sum(a.time_spent_seconds)
+                    from public.topic_tests_attempts a
+                    where a.session_id = topic_tests.id
+                ), 0)::int as question_seconds
             from
                 public.topic_tests
             where
@@ -70,11 +115,11 @@ begin
         ranked as (
             select
                 *,
-                greatest(
-                    0,
-                    extract(epoch from (
-                        completed_at - coalesce(started_at, created_at)
-                    ))::int
+                public.effective_attempt_seconds(
+                    started_at,
+                    completed_at,
+                    question_seconds,
+                    v_duration_seconds
                 ) as time_seconds,
                 row_number() over (order by score desc,
                     remaining_time_seconds desc,
@@ -85,7 +130,7 @@ begin
                 first_attempts
     )
             select
-                jsonb_build_object('admin_preview', v_is_admin, 'top', (
+                jsonb_build_object('admin_preview', v_admin_preview, 'top', (
                         select
                             coalesce(jsonb_agg(jsonb_build_object('rank', r.rank, 'user_id', r.user_id, 'username', u.username, 'name', u.name, 'avatar', u.avatar, 'tier', case when 'donor:tier-3' = any (u.notification_tags) then
                                                 3

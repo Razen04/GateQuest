@@ -53,9 +53,19 @@ const useTestSession = (
     }, [resultRoute]);
 
     const startTimeRef = useRef<number>(Date.now());
+    const lastCommitRef = useRef<{
+        questionId: string;
+        startedAt: number;
+    } | null>(null);
 
     const answers = useTestAnswer({ testId, initialAttempts: data.attempts });
     const navigation = useTestNavigation(data.questions.length, data.questions);
+
+    // A question's clock starts when it becomes active, not when the whole
+    // test component mounted (which may have been long before Start).
+    useEffect(() => {
+        startTimeRef.current = Date.now();
+    }, [data.questions[navigation.currentIndex]?.id]);
     const timer = useTestTimer({
         initialSeconds: data.session.remaining_time_seconds,
     });
@@ -85,6 +95,14 @@ const useTestSession = (
         const question = data.questions[index];
         if (!question) return;
         const questionId = question.id;
+        // Navigation handlers and submit can both fire for the same active
+        // question. Never commit the same interval twice.
+        if (
+            lastCommitRef.current?.questionId === questionId &&
+            lastCommitRef.current.startedAt === startTimeRef.current
+        ) {
+            return;
+        }
         const deltaSeconds = Math.floor(
             (Date.now() - startTimeRef.current) / 1000
         );
@@ -93,6 +111,10 @@ const useTestSession = (
             storedOrder ??
             data.questions.findIndex((q) => q.id === question.id) + 1;
         answers.updateTimeSpent(questionId, deltaSeconds, attemptOrder);
+        lastCommitRef.current = {
+            questionId,
+            startedAt: startTimeRef.current,
+        };
         startTimeRef.current = Date.now();
     }, [answers, navigation.currentIndex, data.questions]);
 

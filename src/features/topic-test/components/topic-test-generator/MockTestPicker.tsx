@@ -76,10 +76,6 @@ const MockTestPicker = () => {
 
     const handleSelect = (mock: ResolvedMock) => {
         if (isMockBlocked(mock)) return;
-        if (superuser && mock.state === 'open') {
-            navigate(`/mock-tests/result/preview/${mock.mockId}`);
-            return;
-        }
         switch (mock.state) {
             case 'login_required':
                 navigate('/');
@@ -104,6 +100,10 @@ const MockTestPicker = () => {
                 // Card is disabled for upcoming; unreachable.
                 return;
         }
+    };
+
+    const handlePreview = (mock: ResolvedMock) => {
+        navigate(`/mock-tests/result/preview/${mock.mockId}`);
     };
 
     // ── Loading ────────────────────────────────────────────
@@ -199,6 +199,7 @@ const MockTestPicker = () => {
                             mock={mock}
                             onSelect={handleSelect}
                             superuser={superuser}
+                            onPreview={handlePreview}
                         />
                     ))}
                 </div>

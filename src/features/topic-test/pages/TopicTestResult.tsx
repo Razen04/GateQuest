@@ -19,6 +19,7 @@ import { containerVariants, itemVariants } from '@/shared/utils/motionVariants';
 import { AttemptCountsStrip } from '../components/AttemptCountsStrip';
 import TestAnalysisBody from '../components/test-result/TestAnalysisBody';
 import type { FullAttempt } from '../types/testTypes';
+import { effectiveAttemptSeconds } from '../utils/mockFormat';
 
 type OutletContext = {
     session: TestSession;
@@ -67,6 +68,17 @@ export default function TopicTestResult() {
                 (a, b) => (a.attempt_order ?? 0) - (b.attempt_order ?? 0)
             ),
         [attempts]
+    );
+
+    const questionSeconds = attempts.reduce(
+        (sum, a) => sum + (a.time_spent_seconds ?? 0),
+        0
+    );
+    const timeTaken = effectiveAttemptSeconds(
+        session.started_at,
+        session.completed_at,
+        questionSeconds,
+        session.mock_duration_seconds ?? 0
     );
 
     return (
@@ -120,12 +132,7 @@ export default function TopicTestResult() {
                     />
                     <StatCard
                         label="Time Taken"
-                        value={formatTime(
-                            attempts.reduce(
-                                (sum, a) => sum + (a.time_spent_seconds ?? 0),
-                                0
-                            )
-                        )}
+                        value={formatTime(timeTaken)}
                         icon={Timer}
                     />
                 </motion.div>
@@ -138,6 +145,11 @@ export default function TopicTestResult() {
                             (session.attempted_count ?? 0) -
                             (session.correct_count ?? 0)
                         }
+                        skipped={Math.max(
+                            0,
+                            attempts.length - (session.attempted_count ?? 0)
+                        )}
+                        timeTaken={timeTaken}
                     />
                 </motion.div>
 

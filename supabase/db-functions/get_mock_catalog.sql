@@ -14,7 +14,7 @@ create or replace function public.get_mock_catalog (p_branch_id text)
             created_at
         from (
             select
-                regexp_replace(t.paper_id, '-r[0-9]+$', '') as base_mock_id,
+                regexp_replace(t.paper_id, '(-r[0-9]+|-practice-[0-9]+)$', '') as base_mock_id,
                 t.id as session_id,
                 t.status as session_status,
                 case when t.status = 'completed' then
@@ -86,4 +86,3 @@ where
     upper(m.branch) = upper(p_branch_id)
     and m.status in ('scheduled', 'live', 'archived');
 $$;
-

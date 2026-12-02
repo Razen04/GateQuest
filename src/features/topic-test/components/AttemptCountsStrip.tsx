@@ -1,9 +1,21 @@
-import { CheckCircle, ListChecks, XCircle } from '@phosphor-icons/react';
+import {
+    CheckCircle,
+    Clock,
+    ListChecks,
+    MinusCircle,
+    XCircle,
+} from '@phosphor-icons/react';
+import type { ComponentType } from 'react';
+import { formatTime } from '@/shared/utils/helper';
 
 type AttemptCountsStripProps = {
     attempted: number;
     correct: number;
     incorrect: number;
+    /** Optional: shown when the result provider knows how many were skipped. */
+    skipped?: number | undefined;
+    /** Optional: effective attempt duration in seconds. */
+    timeTaken?: number | undefined;
 };
 
 /**
@@ -15,8 +27,19 @@ export function AttemptCountsStrip({
     attempted,
     correct,
     incorrect,
+    skipped,
+    timeTaken,
 }: AttemptCountsStripProps) {
-    const items = [
+    const items: {
+        label: string;
+        value: string | number;
+        icon: ComponentType<{
+            size?: number;
+            weight?: string;
+            className?: string;
+        }>;
+        accent: string;
+    }[] = [
         {
             label: 'Questions Attempted',
             value: attempted,
@@ -37,7 +60,25 @@ export function AttemptCountsStrip({
         },
     ];
 
-    console.log('items: ', items);
+    if (typeof skipped === 'number') {
+        items.push({
+            label: 'Skipped Questions',
+            value: skipped,
+            icon: MinusCircle,
+            accent: 'text-muted-foreground',
+        });
+    }
+    if (typeof timeTaken === 'number') {
+        items.push({
+            label: 'Time Taken',
+            value: formatTime(timeTaken),
+            icon: Clock,
+            accent: 'text-chart-1',
+        });
+    }
+
+    const columns =
+        items.length >= 5 ? 'sm:grid-cols-3 lg:grid-cols-5' : 'sm:grid-cols-3';
 
     return (
         <section className="border border-border bg-card/60 backdrop-blur-xl mb-6">
@@ -51,7 +92,9 @@ export function AttemptCountsStrip({
                     Attempt Breakdown
                 </h2>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-border">
+            <div
+                className={`grid grid-cols-1 divide-y sm:divide-y-0 sm:divide-x divide-border ${columns}`}
+            >
                 {items.map(({ label, value, icon: Icon, accent }) => (
                     <div key={label} className="px-4 py-5 text-center">
                         <Icon

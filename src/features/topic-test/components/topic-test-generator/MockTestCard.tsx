@@ -61,18 +61,13 @@ const STATE_CHIP: Record<MockState, { text: string; cls: string }> = {
     },
 };
 
-function ctaFor(mock: ResolvedMock, superuser = false): CtaSpec {
+function ctaFor(mock: ResolvedMock): CtaSpec {
     if (isMockBlocked(mock)) {
         return {
             label: 'Finish ongoing test',
             variant: 'muted',
             disabled: true,
         };
-    }
-    // A superuser who never attempted a closed mock has no score/analysis to
-    // view — jump straight to the private leaderboard preview instead.
-    if (superuser && mock.state === 'open') {
-        return { label: 'Show Leaderboard', variant: 'secondary' };
     }
     switch (mock.state) {
         case 'login_required':
@@ -130,28 +125,39 @@ interface MockTestCardProps {
     mock: ResolvedMock;
     onSelect: (mock: ResolvedMock) => void;
     superuser?: boolean;
+    onPreview?: (mock: ResolvedMock) => void;
 }
 
 const MockTestCard = ({
     mock,
     onSelect,
     superuser = false,
+    onPreview,
 }: MockTestCardProps) => {
     const chip = STATE_CHIP[mock.state];
-    const cta = ctaFor(mock, superuser);
+    const cta = ctaFor(mock);
     const disabled = cta.disabled === true;
     const showSeries = mock.seriesNumber != null && mock.seriesNumber < 9000;
+    const showPreviewAction =
+        superuser && mock.state === 'open' && Boolean(onPreview);
 
     return (
-        <motion.button
+        <motion.div
             variants={itemVariants}
-            type="button"
-            disabled={disabled}
+            role="button"
+            tabIndex={disabled ? -1 : 0}
             onClick={() => !disabled && onSelect(mock)}
+            onKeyDown={(e) => {
+                if (disabled) return;
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelect(mock);
+                }
+            }}
             className={`text-left p-4 border transition-colors backdrop-blur-xl flex flex-col h-full ${
                 disabled
                     ? 'border-border bg-card/20 cursor-not-allowed'
-                    : 'border-border bg-card/40 hover:border-chart-1/50'
+                    : 'border-border bg-card/40 hover:border-chart-1/50 cursor-pointer'
             }`}
         >
             {/* Badges row */}
@@ -228,22 +234,45 @@ const MockTestCard = ({
                 </div>
             )}
 
-            {/* CTA — span, not button (parent is the button) */}
-            <div className="mt-auto flex justify-end">
-                <span
-                    className={`inline-flex items-center gap-1 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider ${CTA_VARIANT_CLASSES[cta.variant]}`}
+            {/* CTA */}
+            {showPreviewAction ? (
+                <div
+                    className="mt-auto flex flex-wrap justify-end gap-2"
+                    onClick={(e) => e.stopPropagation()}
                 >
-                    {cta.label}
-                    {!disabled && <ArrowRight size={12} weight="bold" />}
-                </span>
-            </div>
+                    <button
+                        type="button"
+                        onClick={() => onPreview?.(mock)}
+                        className="inline-flex items-center gap-1 border border-border bg-card px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-foreground hover:border-chart-4/50"
+                    >
+                        View Leaderboard
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => onSelect(mock)}
+                        className={`inline-flex items-center gap-1 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider ${CTA_VARIANT_CLASSES[cta.variant]}`}
+                    >
+                        {cta.label}
+                        <ArrowRight size={12} weight="bold" />
+                    </button>
+                </div>
+            ) : (
+                <div className="mt-auto flex justify-end">
+                    <span
+                        className={`inline-flex items-center gap-1 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider ${CTA_VARIANT_CLASSES[cta.variant]}`}
+                    >
+                        {cta.label}
+                        {!disabled && <ArrowRight size={12} weight="bold" />}
+                    </span>
+                </div>
+            )}
 
             {isMockBlocked(mock) && mock.activeTestLabel && (
                 <p className="text-[10px] text-muted-foreground mt-1 text-right">
                     Ongoing: {mock.activeTestLabel}
                 </p>
             )}
-        </motion.button>
+        </motion.div>
     );
 };
 

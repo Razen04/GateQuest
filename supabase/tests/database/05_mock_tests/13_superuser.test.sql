@@ -1,9 +1,14 @@
 begin;
 select
-    plan (4);
+    plan (5);
 \set admin_user 'a1a1a1a1-a1a1-4a1a-8a1a-a1a1a1a1a1a1'
 \set normal_user 'b1b1b1b1-b1b1-4b1b-8b1b-b1b1b1b1b1b1'
 \set mock_id    'mock-superuser-preview'
+-- Deterministic even if a previous failed run left a practiced session.
+delete from public.topic_tests
+where
+    user_id = :'admin_user'
+    and (paper_id = :'mock_id' or paper_id like :'mock_id' || '-%');
 insert into auth.users (id, email)
 values
     (:'admin_user', 'superuser@test.com'),
@@ -47,4 +52,18 @@ select
     is ((public.get_mock_leaderboard (:'mock_id') ->> 'admin_preview')::boolean,
         true,
         'superuser gets a flagged preview');
+-- Once the superuser has practiced the mock, it is a regular view.
+reset role;
+insert into public.topic_tests (user_id, topics, total_questions, remaining_time_seconds, status, total_marks, branch_id, paper_id, record_activity)
+values
+    (:'admin_user', array['X'], 1, 0, 'completed', 1, 'cs', :'mock_id' || '-practice-123', false);
+set LOCAL role authenticated;
+select
+    set_config('request.jwt.claim.sub', :'admin_user', true);
+select
+    set_config('request.jwt.claims', jsonb_build_object('sub', :'admin_user', 'role', 'authenticated')::text, true);
+select
+    is ((public.get_mock_leaderboard (:'mock_id') ->> 'admin_preview')::boolean,
+        false,
+        'practiced mocks are not marked as admin preview');
 end;

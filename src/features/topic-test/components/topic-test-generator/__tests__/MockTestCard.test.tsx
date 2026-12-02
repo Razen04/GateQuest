@@ -32,9 +32,17 @@ const openMock: ResolvedMock = {
 };
 
 describe('MockTestCard', () => {
-    it('shows Show Leaderboard for a superuser on a closed, unattempted mock', () => {
-        render(<MockTestCard mock={openMock} onSelect={vi.fn()} superuser />);
-        expect(screen.getByText('Show Leaderboard')).toBeTruthy();
+    it('offers both practice and leaderboard preview to a superuser on a closed, unattempted mock', () => {
+        render(
+            <MockTestCard
+                mock={openMock}
+                onSelect={vi.fn()}
+                onPreview={vi.fn()}
+                superuser
+            />
+        );
+        expect(screen.getByText('Practice Attempt')).toBeTruthy();
+        expect(screen.getByText('View Leaderboard')).toBeTruthy();
     });
 
     it('shows Practice Attempt for everyone else', () => {

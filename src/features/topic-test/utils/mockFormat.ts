@@ -23,6 +23,35 @@ export function formatCountdown(seconds: number | null): string {
     return parts.join(' ') || '0s';
 }
 
+/**
+ * Hybrid attempt time. Trust the wall clock when it agrees with the sum of
+ * per-question timers within 25%; otherwise use the timers, capped at the
+ * mock window. Must stay in sync with `public.effective_attempt_seconds`.
+ */
+export function effectiveAttemptSeconds(
+    startedAt: string | null | undefined,
+    completedAt: string | null | undefined,
+    questionSeconds: number,
+    windowSeconds: number
+): number {
+    const wallMs =
+        startedAt && completedAt
+            ? new Date(completedAt).getTime() - new Date(startedAt).getTime()
+            : 0;
+    const wall = Math.max(
+        0,
+        Number.isFinite(wallMs) ? Math.floor(wallMs / 1000) : 0
+    );
+    const raw = Math.max(0, Math.floor(questionSeconds || 0));
+    const cap = Math.max(0, Math.floor(windowSeconds || 0));
+    const qs = cap > 0 ? Math.min(raw, cap) : raw;
+
+    if (qs <= 0) return wall;
+    if (wall <= 0) return qs;
+    if (Math.abs(wall - qs) <= Math.max(wall, qs) * 0.25) return wall;
+    return qs;
+}
+
 /** ISO date → "Mar 14, 6:00 PM" (locale). Safe for bad input. */
 export function formatDateTime(iso: string): string {
     const d = new Date(iso);

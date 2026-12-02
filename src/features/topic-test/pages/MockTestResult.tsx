@@ -514,6 +514,15 @@ export default function MockTestResult() {
                             attempted={summary.attempted_count}
                             correct={summary.correct_count}
                             incorrect={summary.incorrect_count}
+                            skipped={
+                                orderedAttempts.length > 0
+                                    ? Math.max(
+                                          0,
+                                          orderedAttempts.length -
+                                              summary.attempted_count
+                                      )
+                                    : undefined
+                            }
                         />
 
                         {analysisLoading && !analysis && (
