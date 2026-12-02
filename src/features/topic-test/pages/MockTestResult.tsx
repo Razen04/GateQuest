@@ -58,6 +58,7 @@ const PICKER_PATH = '/topic-test-generate?tab=mocks';
 
 type TabId =
     | 'analysis'
+    | 'leaderboard'
     | 'discussion'
     | 'questions'
     | 'difficulty'
@@ -67,6 +68,7 @@ type TabId =
 
 const TAB_IDS: TabId[] = [
     'analysis',
+    'leaderboard',
     'discussion',
     'questions',
     'difficulty',
@@ -416,6 +418,17 @@ export default function MockTestResult() {
             activeIcon: <ChartLineUpIcon size={15} weight="fill" />,
         },
         {
+            id: 'leaderboard',
+            label: 'Leaderboard',
+            icon: tabsLocked ? lock() : <TrophyIcon size={15} />,
+            activeIcon: tabsLocked ? (
+                lock()
+            ) : (
+                <TrophyIcon size={15} weight="fill" />
+            ),
+        },
+
+        {
             id: 'discussion',
             label: 'Discussion',
             icon: <ChatCircleIcon size={15} />,
@@ -456,16 +469,6 @@ export default function MockTestResult() {
             label: 'Pacing, Time Sinks & Accuracy',
             icon: tabsLocked ? lock() : <Clock size={15} />,
             activeIcon: tabsLocked ? lock() : <Clock size={15} weight="fill" />,
-        },
-        {
-            id: 'leaderboard',
-            label: 'Leaderboard',
-            icon: tabsLocked ? lock() : <TrophyIcon size={15} />,
-            activeIcon: tabsLocked ? (
-                lock()
-            ) : (
-                <TrophyIcon size={15} weight="fill" />
-            ),
         },
     ];
 

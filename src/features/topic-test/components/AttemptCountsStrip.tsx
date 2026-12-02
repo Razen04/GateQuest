@@ -93,7 +93,7 @@ export function AttemptCountsStrip({
                 </h2>
             </div>
             <div
-                className={`grid grid-cols-1 divide-y sm:divide-y-0 sm:divide-x divide-border ${columns}`}
+                className={`grid grid-cols-1 sm:grid-cols-${items.length} divide-y sm:divide-y-0 sm:divide-x divide-border`}
             >
                 {items.map(({ label, value, icon: Icon, accent }) => (
                     <div key={label} className="px-4 py-5 text-center">
