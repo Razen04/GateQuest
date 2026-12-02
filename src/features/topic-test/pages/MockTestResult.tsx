@@ -58,7 +58,6 @@ const PICKER_PATH = '/topic-test-generate?tab=mocks';
 
 type TabId =
     | 'analysis'
-    | 'leaderboard'
     | 'discussion'
     | 'questions'
     | 'difficulty'
@@ -68,7 +67,6 @@ type TabId =
 
 const TAB_IDS: TabId[] = [
     'analysis',
-    'leaderboard',
     'discussion',
     'questions',
     'difficulty',
