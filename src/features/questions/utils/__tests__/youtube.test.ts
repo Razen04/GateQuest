@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { parseYouTubeVideoId, youtubeEmbedUrl } from '../youtube';
+import {
+    formatClipRange,
+    parseYouTubeSegment,
+    parseYouTubeVideoId,
+    youtubeEmbedUrl,
+} from '../youtube';
 
 describe('parseYouTubeVideoId', () => {
     it('accepts normal YouTube links', () => {
@@ -36,5 +41,39 @@ describe('parseYouTubeVideoId', () => {
         expect(youtubeEmbedUrl('dQw4w9WgXcQ')).toBe(
             'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0'
         );
+    });
+});
+
+describe('YouTube clip segments', () => {
+    it('parses t and end from a watch link', () => {
+        expect(
+            parseYouTubeSegment(
+                'https://www.youtube.com/watch?v=IUAIytbb2mw&t=2181s&end=2400'
+            )
+        ).toEqual({ videoId: 'IUAIytbb2mw', start: 2181, end: 2400 });
+    });
+
+    it('parses start and end in clock formats', () => {
+        expect(
+            parseYouTubeSegment(
+                'https://youtu.be/IUAIytbb2mw?start=36m21s&end=40m'
+            )
+        ).toEqual({ videoId: 'IUAIytbb2mw', start: 2181, end: 2400 });
+    });
+
+    it('builds an embed URL with start and end', () => {
+        expect(youtubeEmbedUrl('IUAIytbb2mw', { start: 2181, end: 2400 })).toBe(
+            'https://www.youtube-nocookie.com/embed/IUAIytbb2mw?rel=0&start=2181&end=2400'
+        );
+    });
+
+    it('formats the clip badge', () => {
+        expect(
+            formatClipRange({
+                videoId: 'IUAIytbb2mw',
+                start: 2181,
+                end: 2400,
+            })
+        ).toBe('36:21 – 40:00');
     });
 });

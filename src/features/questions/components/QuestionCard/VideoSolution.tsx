@@ -10,7 +10,11 @@ import { useAuthStore } from '@/app/stores/useAuthStore';
 import { Button } from '@/shared/components/ui/button';
 import { Input } from '@/shared/components/ui/input';
 import { supabase } from '@/shared/utils/supabaseClient';
-import { parseYouTubeVideoId, youtubeEmbedUrl } from '../../utils/youtube';
+import {
+    formatClipRange,
+    parseYouTubeSegment,
+    youtubeEmbedUrl,
+} from '../../utils/youtube';
 
 type Feedback = {
     helpful: number;
@@ -27,7 +31,9 @@ export function VideoSolution({
     question: { id: string; explanation: string };
 }) {
     const user = useAuthStore((s) => s.user);
-    const videoId = parseYouTubeVideoId(question.explanation);
+    const segment = parseYouTubeSegment(question.explanation);
+    const videoId = segment?.videoId ?? null;
+    const clipLabel = formatClipRange(segment);
     const [loaded, setLoaded] = useState(false);
     const [feedback, setFeedback] = useState<Feedback>({
         helpful: 0,
@@ -204,11 +210,17 @@ export function VideoSolution({
                         </div>
                     )}
 
+                    {clipLabel && (
+                        <p className="inline-flex border border-primary/30 bg-primary/10 px-2 py-1 font-mono text-[10px] font-bold uppercase tracking-wider text-primary">
+                            Clip {clipLabel}
+                        </p>
+                    )}
+
                     {loaded ? (
                         <div className="aspect-video w-full overflow-hidden border border-border">
                             <iframe
                                 className="h-full w-full"
-                                src={youtubeEmbedUrl(videoId)}
+                                src={youtubeEmbedUrl(videoId, segment)}
                                 title="Video solution"
                                 loading="lazy"
                                 allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
