@@ -47,22 +47,9 @@ function Changelog() {
             <DialogContent className="max-w-3xl rounded-none border border-border bg-popover/60 backdrop-blur-3xl backdrop-saturate-150 shadow-2xl">
                 <DialogHeader className="py-5">
                     <DialogTitle className="flex items-center justify-center">
-                        <motion.span
-                            initial={{
-                                opacity: 0,
-                                letterSpacing: '-0.5em',
-                                filter: 'blur(12px)',
-                            }}
-                            animate={{
-                                opacity: 1,
-                                letterSpacing: '0.3em',
-                                filter: 'blur(0px)',
-                            }}
-                            transition={{ duration: 0.4, ease: 'easeOut' }}
-                            className="text-4xl font-black bg-gradient-to-r from-chart-1 via-primary to-chart-1 bg-[length:200%_auto] bg-clip-text text-transparent animate-gradient-x pl-[0.3em]"
-                        >
+                        <span className="text-4xl font-black bg-gradient-to-r from-chart-1 via-primary to-chart-1 bg-[length:200%_auto] bg-clip-text text-transparent animate-gradient-x pl-[0.3em]">
                             CHANGELOG
-                        </motion.span>
+                        </span>
                     </DialogTitle>
                 </DialogHeader>
 

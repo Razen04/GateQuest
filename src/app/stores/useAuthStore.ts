@@ -50,7 +50,7 @@ type AuthState = {
     setLoading: (value: boolean) => void;
     setShowLogin: (value: boolean) => void;
 
-    handleLogin: (credentials: string) => Promise<void>;
+    handleLogin: (credentials: string) => Promise<boolean>;
     logout: () => Promise<void>;
 };
 
@@ -92,9 +92,11 @@ export const useAuthStore = create<AuthState>()(
                 if (error) {
                     console.error('Auth error:', error.message);
                     toast.error('Failed to log in');
-                } else {
-                    set({ showLogin: false }, false, 'auth/handleLogin');
+                    return false;
                 }
+
+                set({ showLogin: false }, false, 'auth/handleLogin');
+                return true;
             },
 
             logout: async () => {

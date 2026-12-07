@@ -19,6 +19,7 @@ import {
 } from '../../utils/questionUtils';
 import ActionButtons from './ActionButtons';
 import AskAIBanner from './AskAIBanner';
+import { MobileAnswerSections } from './MobileAnswerSections';
 import QuestionContent from './QuestionContent';
 import QuestionExplanation from './QuestionExplanation';
 import QuestionHeader from './QuestionHeader';
@@ -241,34 +242,42 @@ const QuestionCard = ({
                         </div>
                     )}
 
-                    {/* Result Message */}
                     {showAnswer && (
-                        <ResultMessage
-                            numericalAnswer={numericalAnswer}
-                            showAnswer={showAnswer}
-                            result={result}
-                            currentQuestion={question}
-                        />
-                    )}
+                        <>
+                            <div className="hidden space-y-4 sm:block">
+                                <ResultMessage
+                                    numericalAnswer={numericalAnswer}
+                                    showAnswer={showAnswer}
+                                    result={result}
+                                    currentQuestion={question}
+                                />
+                                <QuestionPeerStats
+                                    loading={peerStats?.loading}
+                                    message={peerStats?.message}
+                                    data={peerStats?.data}
+                                />
+                                <QuestionExplanation question={question} />
+                                <AskAIBanner
+                                    provider={aiProvider}
+                                    onClick={handleAskAI}
+                                />
+                            </div>
 
-                    {/* Peer Statistics */}
-                    {showAnswer && (
-                        <QuestionPeerStats
-                            loading={peerStats?.loading}
-                            message={peerStats?.message}
-                            data={peerStats?.data}
-                        />
-                    )}
-
-                    {/* Question Explanation */}
-                    {showAnswer && <QuestionExplanation question={question} />}
-
-                    {/* Ask AI */}
-                    {showAnswer && (
-                        <AskAIBanner
-                            provider={aiProvider}
-                            onClick={handleAskAI}
-                        />
+                            <MobileAnswerSections
+                                result={result}
+                                numericalAnswer={numericalAnswer}
+                                question={question}
+                                peerStats={
+                                    peerStats ?? {
+                                        loading: false,
+                                        message: null,
+                                        data: null,
+                                    }
+                                }
+                                aiProvider={aiProvider}
+                                onAskAI={handleAskAI}
+                            />
+                        </>
                     )}
 
                     {/* Action Buttons */}

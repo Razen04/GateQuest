@@ -301,10 +301,10 @@ const Navbar = () => {
                             {unreadNotifications && (
                                 <span className="absolute top-1 right-1 flex h-2.5 w-2.5">
                                     {/* Pulsating outer glow */}
-                                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-75" />
+                                    <span className="absolute inline-flex h-full w-full animate-ping bg-red-500 opacity-75" />
 
                                     {/* Solid red notification indicator */}
-                                    <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-600 ring-2 ring-background shadow-[0_0_10px_rgba(239,68,68,1)]" />
+                                    <span className="relative inline-flex h-2.5 w-2.5 bg-red-600 ring-2 ring-background shadow-[0_0_10px_rgba(239,68,68,1)]" />
                                 </span>
                             )}
                         </button>

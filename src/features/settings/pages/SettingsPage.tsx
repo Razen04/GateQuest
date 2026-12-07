@@ -56,7 +56,7 @@ const Settings = () => {
         <div className="relative min-h-dvh select-none">
             {/* Modal Overlay for Login */}
             {showLogin && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 dark:bg-black/60 backdrop-blur-sm">
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 backdrop-blur-sm">
                     <Login onClose={() => setShowLogin(false)} />
                 </div>
             )}

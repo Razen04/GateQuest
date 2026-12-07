@@ -118,12 +118,12 @@ const AppSettings = () => {
             </div>
 
             {/* AI Assistant Module */}
-            <div className="relative overflow-hidden border border-border bg-gradient-to-b from-card to-card/60 p-5 shadow-sm">
+            <div className="relative overflow-hidden">
                 <AskAI />
             </div>
 
             {/* App Telemetry Footer */}
-            <div className="border border-border bg-muted/50 p-6">
+            <div>
                 <div className="mb-4 flex items-center justify-between">
                     <div className="flex items-center gap-2">
                         <Cpu size={18} className="text-muted-foreground" />

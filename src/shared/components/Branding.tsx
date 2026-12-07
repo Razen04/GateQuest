@@ -36,7 +36,8 @@ const Branding = ({ className = '' }) => {
                 text-card-foreground
             "
             >
-                Enjoying the app? Show some love. Share it as much as possible.
+                Enjoying the app? Show some love and share it as much as
+                possible.
             </span>
 
             {/* Actions */}

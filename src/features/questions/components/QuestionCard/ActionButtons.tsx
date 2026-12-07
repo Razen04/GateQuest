@@ -6,6 +6,7 @@ import {
     Flag,
 } from '@phosphor-icons/react';
 import { Button } from '@/shared/components/ui/button.tsx';
+import { getPrimaryQuestionAction } from '../../utils/primaryAction';
 
 type ActionButtonsProps = {
     isFirstQuestion: boolean;
@@ -32,38 +33,67 @@ const ActionButtons = ({
     isCompatible,
     hasSelection,
 }: ActionButtonsProps) => {
+    const primary = getPrimaryQuestionAction({
+        showAnswer,
+        canSubmit: Boolean(handleSubmit),
+        canShowAnswer: Boolean(handleShowAnswer),
+        hasSelection,
+    });
+
+    const primaryConfig = {
+        check: {
+            label: 'Check',
+            icon: Eye,
+            className:
+                'bg-primary/10 text-primary enabled:hover:bg-primary/20 enabled:active:bg-primary/25',
+            onClick: () => handleSubmit?.(),
+            disabled: !isCompatible || !hasSelection,
+        },
+        'show-answer': {
+            label: 'Answer',
+            icon: Flag,
+            className:
+                'bg-chart-2/10 text-chart-2 enabled:hover:bg-chart-2/20 enabled:active:bg-chart-2/25',
+            onClick: () => handleShowAnswer?.(),
+            disabled: !isCompatible,
+        },
+        explanation: {
+            label: 'Explain',
+            icon: ChatCircle,
+            className:
+                'bg-chart-5/10 text-chart-5 enabled:hover:bg-chart-5/20 enabled:active:bg-chart-5/25',
+            onClick: handleExplainationClick,
+            disabled: false,
+        },
+    }[primary];
+    const PrimaryIcon = primaryConfig.icon;
+
     return (
-        <div className="flex fixed sm:static bottom-0 left-0 w-full z-30 p-2 gap-1 flex-row justify-between items-center bg-card border-t border-border">
+        <div className="fixed bottom-0 left-0 z-30 flex w-full flex-row items-center justify-between gap-1 border-t border-border bg-card py-2 sm:static">
             {/* Previous */}
             <Button
-                className="rounded-none flex-1 text-base font-semibold flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-ring active:scale-95
-                    bg-secondary text-secondary-foreground
-                    enabled:hover:bg-secondary/80 enabled:active:bg-secondary/70
-                    disabled:bg-muted disabled:text-muted-foreground disabled:opacity-60 disabled:cursor-not-allowed"
+                className="flex flex-1 items-center justify-center rounded-none bg-secondary text-base font-semibold text-secondary-foreground focus:outline-none focus:ring-2 focus:ring-ring active:scale-95 enabled:hover:bg-secondary/80 enabled:active:bg-secondary/70 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:opacity-60"
                 onClick={handlePrevious}
                 disabled={isFirstQuestion}
                 title="Previous"
             >
                 <ArrowLeft className="inline text-lg" />
-                <span className="hidden md:inline ml-2">
+                <span className="ml-2 hidden md:inline">
                     Previous <span className="font-mono">[Q/←]</span>
                 </span>
             </Button>
 
-            {/* Show/Submit or Show Explanation */}
+            {/* Desktop actions — each flex-1 in the same row as prev/next */}
             {!showAnswer && handleSubmit && handleShowAnswer ? (
                 <>
                     <Button
-                        className="flex-1 rounded-none px-2 py-3 text-base font-semibold flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-ring active:scale-95
-                            bg-primary/10 text-primary
-                            enabled:hover:bg-primary/20 enabled:active:bg-primary/25
-                            disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="hidden flex-1 items-center justify-center rounded-none bg-primary/10 px-2 py-3 text-base font-semibold text-primary focus:outline-none focus:ring-2 focus:ring-ring active:scale-95 enabled:hover:bg-primary/20 enabled:active:bg-primary/25 disabled:cursor-not-allowed disabled:opacity-50 sm:flex"
                         onClick={() => handleSubmit()}
                         title="Submit"
                         disabled={!isCompatible || !hasSelection}
                     >
                         <Eye className="inline text-lg" />
-                        <span className="hidden md:inline ml-2">
+                        <span className="ml-2 hidden md:inline">
                             Submit
                             {hasSelection && (
                                 <span className="font-mono"> [⎵/↵]</span>
@@ -71,16 +101,13 @@ const ActionButtons = ({
                         </span>
                     </Button>
                     <Button
-                        className="flex-1 px-2 py-3 rounded-none text-base font-semibold flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-ring active:scale-95
-                            bg-chart-2/10 text-chart-2
-                            enabled:hover:bg-chart-2/20 enabled:active:bg-chart-2/25
-                            disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="hidden flex-1 items-center justify-center rounded-none bg-chart-2/10 px-2 py-3 text-base font-semibold text-chart-2 focus:outline-none focus:ring-2 focus:ring-ring active:scale-95 enabled:hover:bg-chart-2/20 enabled:active:bg-chart-2/25 disabled:cursor-not-allowed disabled:opacity-50 sm:flex"
                         onClick={() => handleShowAnswer()}
                         title="Show Answer"
                         disabled={!isCompatible}
                     >
                         <Flag className="inline text-lg" />
-                        <span className="hidden md:inline ml-2">
+                        <span className="ml-2 hidden md:inline">
                             Show Answer
                             {!hasSelection && (
                                 <span className="font-mono"> [⎵/↵]</span>
@@ -90,30 +117,37 @@ const ActionButtons = ({
                 </>
             ) : (
                 <Button
-                    className="flex-1 px-2 py-3 rounded-none text-base font-semibold flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-ring active:scale-95
-                        bg-chart-5/10 text-chart-5
-                        enabled:hover:bg-chart-5/20 enabled:active:bg-chart-5/25"
+                    className="hidden flex-1 items-center justify-center rounded-none bg-chart-5/10 px-2 py-3 text-base font-semibold text-chart-5 focus:outline-none focus:ring-2 focus:ring-ring active:scale-95 enabled:hover:bg-chart-5/20 enabled:active:bg-chart-5/25 sm:flex"
                     onClick={() => handleExplainationClick()}
                     title="Show Explanation"
                 >
                     <ChatCircle className="inline text-lg" />
-                    <span className="hidden md:inline ml-2">
+                    <span className="ml-2 hidden md:inline">
                         Show Explanation <span className="font-mono">[/]</span>
                     </span>
                 </Button>
             )}
+
+            {/* Mobile single primary action */}
+            <Button
+                className={`flex flex-1 items-center justify-center gap-1 rounded-none px-2 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-ring active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 sm:hidden ${primaryConfig.className}`}
+                onClick={primaryConfig.onClick}
+                disabled={primaryConfig.disabled}
+                title={primaryConfig.label}
+            >
+                <PrimaryIcon size={18} />
+                {primaryConfig.label}
+            </Button>
+
             {/* Next */}
             <Button
-                className="flex-1 px-2 rounded-none py-3 text-base font-semibold flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-ring active:scale-95
-                    bg-secondary text-secondary-foreground
-                    enabled:hover:bg-secondary/80 enabled:active:bg-secondary/70
-                    disabled:bg-muted disabled:text-muted-foreground disabled:opacity-60 disabled:cursor-not-allowed"
+                className="flex flex-1 items-center justify-center rounded-none bg-secondary px-2 py-3 text-base font-semibold text-secondary-foreground focus:outline-none focus:ring-2 focus:ring-ring active:scale-95 enabled:hover:bg-secondary/80 enabled:active:bg-secondary/70 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:opacity-60"
                 onClick={handleNext}
                 disabled={isLastQuestion}
                 title="Next"
             >
                 <ArrowRight className="inline text-lg" />
-                <span className="hidden md:inline ml-2">
+                <span className="ml-2 hidden md:inline">
                     Next <span className="font-mono">[W/→]</span>
                 </span>
             </Button>

@@ -16,6 +16,7 @@ import { motion } from 'framer-motion';
 import type { JSX } from 'react';
 import CodeforcesIcon from '@/icons/codeforces.svg';
 import LeetcodeIcon from '@/icons/leetcode.svg';
+import { normalizeSocialUrl } from '@/shared/utils/socialLinks';
 import { eyebrow, glassPanel } from '../styles/profileTheme';
 import type { ProfileData } from '../types/profile';
 
@@ -58,9 +59,11 @@ export default function ProfileHero({ profile }: ProfileHeroProps) {
     const displayUsername = profile.username || 'user';
     const displayTier = getDonorTier(profile.notification_tags);
 
-    const activeSocials = Object.entries(profile.socials || {}).filter(
-        ([, val]) => val !== null && val !== ''
-    );
+    const activeSocials = Object.entries(profile.socials || {})
+        .map(([key, url]) => [key, normalizeSocialUrl(url)] as const)
+        .filter((entry): entry is readonly [string, string] =>
+            Boolean(entry[1])
+        );
 
     const hasBanner = !!profile.banner;
 
@@ -165,16 +168,8 @@ export default function ProfileHero({ profile }: ProfileHeroProps) {
                                     {activeSocials.map(([key, url]) => (
                                         <a
                                             key={key}
-                                            href={
-                                                url?.startsWith('http')
-                                                    ? url
-                                                    : '#'
-                                            }
-                                            target={
-                                                url?.startsWith('http')
-                                                    ? '_blank'
-                                                    : undefined
-                                            }
+                                            href={url}
+                                            target="_blank"
                                             rel="noreferrer"
                                             title={key}
                                             className="flex h-8 w-8 items-center justify-center border border-border bg-card/60 text-muted-foreground backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:border-chart-1/40 hover:text-chart-1 hover:shadow-md"

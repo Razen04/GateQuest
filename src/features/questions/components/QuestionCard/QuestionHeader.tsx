@@ -2,6 +2,7 @@ import {
     Check,
     CopyIcon,
     Dot,
+    DotsThree,
     Eye,
     Flag,
     ShareFat,
@@ -18,6 +19,12 @@ import {
     DialogHeader,
     DialogTitle,
 } from '@/shared/components/ui/dialog';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/shared/components/ui/dropdown-menu';
 import { Textarea } from '@/shared/components/ui/textarea';
 import type { Question } from '@/shared/types/storage.js';
 import useBookmark from '../../hooks/useBookmark';
@@ -219,18 +226,15 @@ const QuestionHeader = ({
                         </div>
 
                         {/* Question Details */}
-                        <div className="mt-2 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                        <p className="mt-2 truncate text-xs text-muted-foreground sm:hidden">
+                            {question.id
+                                ? `${question.id.slice(0, 8)}…`
+                                : 'Unknown'}{' '}
+                            · {question.subject} · {question.topic}
+                        </p>
+                        <div className="mt-2 hidden flex-wrap items-center gap-1 text-xs text-muted-foreground sm:flex">
                             <span title={question.id || 'Unknown'}>
-                                <span className="sm:hidden">
-                                    ID:{' '}
-                                    {question.id
-                                        ? `${question.id.slice(0, 8)}…`
-                                        : 'Unknown'}
-                                </span>
-
-                                <span className="hidden sm:inline">
-                                    ID: {question.id || 'Unknown'}
-                                </span>
+                                ID: {question.id || 'Unknown'}
                             </span>
 
                             <Divider />
@@ -244,7 +248,7 @@ const QuestionHeader = ({
                     </div>
 
                     {/* Right Controls */}
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                         <QuestionBookmark
                             onClick={() => setIsDialogOpen(true)}
                             isBookmarked={isBookmarked}
@@ -262,7 +266,7 @@ const QuestionHeader = ({
                         )}
 
                         <span
-                            className={`border border-border px-2.5 py-1 text-xs font-semibold ${getDifficultyClassNames(
+                            className={`border border-border px-2 py-0.5 text-xs font-semibold sm:px-2.5 sm:py-1 sm:text-base ${getDifficultyClassNames(
                                 question.difficulty
                             )}`}
                         >
@@ -279,16 +283,52 @@ const QuestionHeader = ({
                 </div>
 
                 {/* Bottom Utility Row */}
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3 text-xs">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-2 text-muted-foreground">
                         <Eye size={14} />
                         <span>{userCount ?? 1} studying now</span>
                     </div>
 
                     <div className="flex items-center gap-2">
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <button
+                                    type="button"
+                                    aria-label="More question actions"
+                                    className={`${utilityButton} rounded-none border-border bg-secondary/60 text-secondary-foreground sm:hidden`}
+                                >
+                                    <DotsThree size={16} weight="bold" />
+                                    More
+                                </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                                align="end"
+                                className="rounded-none"
+                            >
+                                <DropdownMenuItem
+                                    onClick={onCopy}
+                                    className="rounded-none"
+                                >
+                                    <CopyIcon size={14} /> Copy
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    onClick={onReport}
+                                    className="rounded-none"
+                                >
+                                    <Warning size={14} /> Report
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    onClick={onShare}
+                                    className="rounded-none"
+                                >
+                                    <ShareFat size={14} /> Share
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+
                         <button
                             onClick={onCopy}
-                            className={`${utilityButton} border-border bg-secondary/60 text-secondary-foreground hover:bg-secondary`}
+                            className={`${utilityButton} hidden border-border bg-secondary/60 text-secondary-foreground hover:bg-secondary sm:flex`}
                         >
                             <CopyIcon size={14} />
                             Copy
@@ -296,7 +336,7 @@ const QuestionHeader = ({
 
                         <button
                             onClick={onReport}
-                            className={`${utilityButton} border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive/20`}
+                            className={`${utilityButton} hidden border-destructive/20 bg-destructive/10 text-destructive hover:bg-destructive/20 sm:flex`}
                         >
                             <Warning size={14} />
                             Report
@@ -304,7 +344,7 @@ const QuestionHeader = ({
 
                         <button
                             onClick={onShare}
-                            className={`${utilityButton} border-emerald-500/20 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 dark:text-emerald-400`}
+                            className={`${utilityButton} hidden border-emerald-500/20 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 sm:flex`}
                         >
                             <ShareFat size={14} />
                             Share

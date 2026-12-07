@@ -15,7 +15,7 @@ const QuestionBookmark = ({
     return (
         <button
             type="button"
-            className={`relative flex items-center justify-center gap-2 border px-3 py-1.5 text-base backdrop-blur-md transition-all duration-300 focus:outline-none focus-visible:ring-2 active:scale-95 ${
+            className={`relative flex items-center justify-center gap-1.5 border px-2 py-1 text-xs backdrop-blur-md transition-all duration-300 focus:outline-none focus-visible:ring-2 active:scale-95 sm:gap-2 sm:px-3 sm:py-1.5 sm:text-base ${
                 isBookmarked
                     ? 'border-amber-500/30 bg-amber-500/15 text-amber-600 hover:bg-amber-500/25 focus-visible:ring-amber-500 dark:text-amber-400'
                     : 'border-primary/20 bg-primary/10 text-primary hover:bg-primary/20 focus-visible:ring-ring'
@@ -29,7 +29,7 @@ const QuestionBookmark = ({
                       : 'Add Bookmark'
             }
         >
-            <Bookmark weight={isBookmarked ? 'fill' : 'regular'} size={18} />
+            <Bookmark weight={isBookmarked ? 'fill' : 'regular'} size={16} />
 
             <AnimatePresence mode="wait" initial={false}>
                 <motion.span

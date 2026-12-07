@@ -89,7 +89,7 @@ const AskAI = () => {
     };
 
     return (
-        <div className="space-y-8 px-2 py-4">
+        <div className="space-y-8 py-4">
             {/* Header & Provider Selection */}
             <div className="space-y-4">
                 <div className="flex items-center justify-between border-b border-border pb-4">
@@ -137,7 +137,6 @@ const AskAI = () => {
                                     className="sr-only"
                                 />
                                 <motion.div
-                                    whileHover={{ scale: 1.01 }}
                                     whileTap={{ scale: 0.99 }}
                                     className={`relative flex items-start gap-3.5 border p-4 transition-all w-full ${
                                         isActive
@@ -289,7 +288,6 @@ const AskAI = () => {
                             <motion.button
                                 key={t.tag}
                                 {...(canCustomize && {
-                                    whileHover: { scale: 1.05 },
                                     whileTap: { scale: 0.95 },
                                 })}
                                 onClick={() => insertTag(t.tag)}

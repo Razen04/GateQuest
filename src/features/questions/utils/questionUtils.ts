@@ -69,6 +69,14 @@ export const isMultipleSelection = (currentQuestion: Question) => {
     return isTypeMatch || isTagMatch;
 };
 
+/** Empty or invalid numeric input is "no answer", not NaN. */
+export function parseNumericalInput(raw: string): number | null {
+    const value = raw.trim();
+    if (!value) return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : null;
+}
+
 export function isNumericalQuestion(q: Question): q is NumericalQuestion {
     return q.question_type.toLowerCase().includes('numerical');
 }
@@ -168,5 +176,5 @@ export const getQuestionDisplayText = (question: Question) => {
     }
 
     // Return the final processed string
-    return truncated + '...';
+    return `${truncated}...`;
 };

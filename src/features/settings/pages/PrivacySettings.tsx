@@ -88,11 +88,8 @@ const PrivacySettings = () => {
                 {/* Header Title */}
                 <div className="flex items-center justify-between border-b border-border pb-4">
                     <div className="space-y-1">
-                        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.25em] text-chart-1">
-                            SECURITY // PRIVACY
-                        </p>
                         <h2 className="font-grotesk text-2xl font-black tracking-tight text-foreground">
-                            Data Governance & Anonymity
+                            Privacy & Security
                         </h2>
                     </div>
                     <div className="flex items-center gap-2 border border-border bg-muted/50 px-3 py-1.5">
@@ -105,10 +102,6 @@ const PrivacySettings = () => {
 
                 {/* Privacy & Sharing Matrix */}
                 <div className="space-y-3">
-                    <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                        // VISIBILITY & SOCIAL SHARES
-                    </p>
-
                     <div className="grid grid-cols-1 gap-3">
                         <ToggleSwitch
                             icon={<ChartLineUp size={20} />}
@@ -140,14 +133,14 @@ const PrivacySettings = () => {
                 </div>
 
                 {/* Data Management & Account Governance */}
-                <div className="space-y-4 border border-destructive/20 bg-destructive/[0.02] p-6">
+                <div className="space-y-4">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
                             <div className="flex h-8 w-8 items-center justify-center bg-destructive/10 text-destructive">
                                 <Warning size={18} weight="bold" />
                             </div>
                             <h3 className="font-grotesk text-base font-bold text-foreground">
-                                Data Governance & Danger Zone
+                                Data Governance{' '}
                             </h3>
                         </div>
 
@@ -264,7 +257,7 @@ const PrivacySettings = () => {
                                 onClick={() => logout()}
                             >
                                 <SignOut size={18} weight="bold" />
-                                Terminate Session
+                                Logout
                             </Button>
                         ) : (
                             <Button

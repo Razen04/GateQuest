@@ -144,10 +144,8 @@ const Dashboard = () => {
 
     if (!isLogin) {
         return (
-            <div className="flex min-h-dvh w-full items-center justify-center bg-background">
-                <div className="flex flex-1 items-center justify-center p-4">
-                    <Login canClose={false} />
-                </div>
+            <div className="flex h-full w-full items-center justify-center overflow-hidden bg-background">
+                <Login canClose={false} />
             </div>
         );
     }

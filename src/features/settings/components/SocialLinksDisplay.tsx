@@ -12,19 +12,23 @@ import {
 import { toast } from 'sonner';
 import CodeforcesIcon from '@/icons/codeforces.svg';
 import LeetcodeIcon from '@/icons/leetcode.svg';
+import { normalizeSocialUrl } from '@/shared/utils/socialLinks';
 
 interface SocialLinksDisplayProps {
     links: Record<string, string>;
 }
 
 export default function SocialLinksDisplay({ links }: SocialLinksDisplayProps) {
+    const safeUrl = (value: string | undefined) =>
+        normalizeSocialUrl(value) ?? undefined;
+
     if (Object.keys(links).length === 0) return null;
 
     return (
         <div className="flex items-center gap-3 mt-3 text-muted-foreground">
             {links.github_url && (
                 <a
-                    href={links.github_url}
+                    href={safeUrl(links.github_url)}
                     target="_blank"
                     rel="noreferrer"
                     className="hover:text-chart-1 transition-colors"
@@ -34,7 +38,7 @@ export default function SocialLinksDisplay({ links }: SocialLinksDisplayProps) {
             )}
             {links.linkedin_url && (
                 <a
-                    href={links.linkedin_url}
+                    href={safeUrl(links.linkedin_url)}
                     target="_blank"
                     rel="noreferrer"
                     className="hover:text-chart-1 transition-colors"
@@ -44,7 +48,7 @@ export default function SocialLinksDisplay({ links }: SocialLinksDisplayProps) {
             )}
             {links.x_url && (
                 <a
-                    href={links.x_url}
+                    href={safeUrl(links.x_url)}
                     target="_blank"
                     rel="noreferrer"
                     className="hover:text-chart-1 transition-colors"
@@ -54,7 +58,7 @@ export default function SocialLinksDisplay({ links }: SocialLinksDisplayProps) {
             )}
             {links.youtube_url && (
                 <a
-                    href={links.youtube_url}
+                    href={safeUrl(links.youtube_url)}
                     target="_blank"
                     rel="noreferrer"
                     className="hover:text-red-500 transition-colors"
@@ -64,7 +68,7 @@ export default function SocialLinksDisplay({ links }: SocialLinksDisplayProps) {
             )}
             {links.reddit_url && (
                 <a
-                    href={links.reddit_url}
+                    href={safeUrl(links.reddit_url)}
                     target="_blank"
                     rel="noreferrer"
                     className="hover:text-orange-500 transition-colors"
@@ -74,7 +78,7 @@ export default function SocialLinksDisplay({ links }: SocialLinksDisplayProps) {
             )}
             {links.spotify_url && (
                 <a
-                    href={links.spotify_url}
+                    href={safeUrl(links.spotify_url)}
                     target="_blank"
                     rel="noreferrer"
                     className="hover:text-green-500 transition-colors"
@@ -84,7 +88,7 @@ export default function SocialLinksDisplay({ links }: SocialLinksDisplayProps) {
             )}
             {links.mastodon_url && (
                 <a
-                    href={links.mastodon_url}
+                    href={safeUrl(links.mastodon_url)}
                     target="_blank"
                     rel="noreferrer"
                     className="hover:text-purple-500 transition-colors"
@@ -117,7 +121,11 @@ export default function SocialLinksDisplay({ links }: SocialLinksDisplayProps) {
                 </button>
             )}
             {links.leetcode_url && (
-                <a href={links.leetcode_url} target="_blank" rel="noreferrer">
+                <a
+                    href={safeUrl(links.leetcode_url)}
+                    target="_blank"
+                    rel="noreferrer"
+                >
                     <img
                         src={LeetcodeIcon}
                         className="w-4 h-4 dark:brightness-0 dark:invert"
@@ -125,7 +133,11 @@ export default function SocialLinksDisplay({ links }: SocialLinksDisplayProps) {
                 </a>
             )}
             {links.codeforces_url && (
-                <a href={links.codeforces_url} target="_blank" rel="noreferrer">
+                <a
+                    href={safeUrl(links.codeforces_url)}
+                    target="_blank"
+                    rel="noreferrer"
+                >
                     <img
                         src={CodeforcesIcon}
                         className="w-4 h-4 dark:brightness-0 dark:invert"

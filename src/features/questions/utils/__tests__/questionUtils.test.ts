@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Question } from '@/shared/types/storage';
-import { getQuestionSourceLabel, isMockQuestion } from '../questionUtils';
+import {
+    getQuestionSourceLabel,
+    isMockQuestion,
+    parseNumericalInput,
+} from '../questionUtils';
 
 const makeQuestion = (overrides: Partial<Question> = {}): Question =>
     ({
@@ -13,6 +17,19 @@ const makeQuestion = (overrides: Partial<Question> = {}): Question =>
         },
         ...overrides,
     }) as Question;
+
+describe('parseNumericalInput', () => {
+    it('returns null when the NAT field is cleared', () => {
+        expect(parseNumericalInput('')).toBeNull();
+        expect(parseNumericalInput('   ')).toBeNull();
+    });
+
+    it('parses valid numbers and rejects invalid input', () => {
+        expect(parseNumericalInput('3')).toBe(3);
+        expect(parseNumericalInput('-1.5')).toBe(-1.5);
+        expect(parseNumericalInput('abc')).toBeNull();
+    });
+});
 
 describe('isMockQuestion', () => {
     it('detects the mock paper type case-insensitively', () => {

@@ -105,7 +105,7 @@ const AskAIBanner: React.FC<AskAIBannerProps> = ({ provider, onClick }) => {
                             className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-primary transition-colors"
                         >
                             <ChatTeardropTextIcon size={16} />
-                            Add specific doubt
+                            Add your doubt
                         </button>
                     )}
 
@@ -137,7 +137,7 @@ const AskAIBanner: React.FC<AskAIBannerProps> = ({ provider, onClick }) => {
                 <div className="pt-2 border-t border-border mt-1 animate-in fade-in slide-in-from-top-2 duration-200">
                     <div className="flex justify-between items-center mb-2">
                         <label className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                            Your specific doubt (optional)
+                            Your specific doubt
                         </label>
                         <button
                             onClick={() => {
@@ -153,7 +153,7 @@ const AskAIBanner: React.FC<AskAIBannerProps> = ({ provider, onClick }) => {
                         value={doubt}
                         onChange={(e) => setDoubt(e.target.value)}
                         placeholder="e.g., Why is option B incorrect? or How did we get to the second step?"
-                        className="min-h-[80px] text-sm bg-background border-border focus:ring-ring"
+                        className="min-h-[80px] rounded-none text-sm bg-background border-border focus:ring-ring"
                     />
                 </div>
             )}

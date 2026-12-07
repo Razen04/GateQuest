@@ -1,9 +1,14 @@
-import { X } from '@phosphor-icons/react';
+import { GoogleLogoIcon, X } from '@phosphor-icons/react';
 import { GoogleLogin, GoogleOAuthProvider } from '@react-oauth/google';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/app/stores/useAuthStore';
+import { Button } from '@/shared/components/ui/button';
 import { supabase } from '@/shared/utils/supabaseClient.ts';
+
+const GOOGLE_CLIENT_ID =
+    import.meta.env.VITE_GOOGLE_CLIENT_ID ||
+    '635706138983-n2tb8pl1iltjs112g2faeoq26um4hj4r.apps.googleusercontent.com';
 
 type LoginProp = {
     canClose?: boolean;
@@ -29,84 +34,101 @@ const Login = ({ canClose = true, onClose }: LoginProp) => {
     const handleLogin = useAuthStore((s) => s.handleLogin);
 
     return (
-        <GoogleOAuthProvider clientId="635706138983-n2tb8pl1iltjs112g2faeoq26um4hj4r.apps.googleusercontent.com">
-            <div className="relative mx-4 flex items-center justify-center bg-gradient-to-br from-blue-50/70 via-white/60 to-purple-100/70 dark:from-zinc-900/70 dark:via-zinc-800/60 dark:to-zinc-900/70 backdrop-blur-3xl">
-                <div className="w-full max-w-md bg-background backdrop-blur-2xl backdrop-saturate-150 shadow-2xl border border-white/30 dark:border-white/10 p-8 flex flex-col items-center animate-fade-in">
+        <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
+            <div className="relative px-4 md:px-0 flex h-full w-full items-center justify-center bg-background backdrop-blur-3xl">
+                <div className="relative flex max-h-full w-full max-w-md flex-col items-center overflow-y-auto border border-border bg-card p-8 text-card-foreground shadow-2xl backdrop-blur-2xl backdrop-saturate-150 animate-fade-in">
                     {canClose && (
                         <button
                             aria-label="Close"
                             onClick={onClose}
-                            className="p-2 hover:bg-red-500/20 dark:hover:bg-red-500/30 absolute right-3 top-3 cursor-pointer font-bold text-lg transition-all backdrop-blur-xl"
+                            className="absolute right-3 top-3 cursor-pointer p-2 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                         >
-                            <X className="text-zinc-400 font-bold text-2xl hover:text-black dark:hover:text-white transition-colors" />
+                            <X className="text-xl font-bold" />
                         </button>
                     )}
 
-                    <div className="mb-8 w-full text-center">
-                        <h1 className="text-3xl font-bold dark:text-white mb-2 tracking-tight">
+                    <div className="mb-8 mt-4 w-full text-center">
+                        <h1 className="mb-2 text-3xl font-bold tracking-tight text-card-foreground">
                             Welcome to{' '}
-                            <span className="bg-gradient-to-r from-blue-500 to-blue-700 bg-clip-text text-transparent">
+                            <span className="bg-gradient-to-r from-chart-1 to-primary bg-clip-text text-transparent">
                                 GATE
                             </span>
                             Quest
                         </h1>
 
-                        <p className="text-gray-600 dark:text-gray-300 text-base">
+                        <p className="text-base text-muted-foreground">
                             Sign up or log in to track your progress, bookmark
                             important questions, and join the leaderboard (in
                             future)!
                         </p>
                     </div>
 
-                    <div className="flex w-full justify-center my-2">
-                        <GoogleLogin
-                            onSuccess={(credentialResponse) => {
-                                if (credentialResponse.credential) {
-                                    handleLogin(credentialResponse.credential);
-                                    if (onClose) onClose();
-                                }
-                            }}
-                            onError={() => {
-                                console.error('Google login widget failed');
-                            }}
-                            theme="filled_blue"
-                            shape="rectangular"
-                            text="continue_with"
-                        />
+                    <div className="relative my-2 flex w-full max-w-[300px] justify-center">
+                        <Button
+                            type="button"
+                            className="rounded-none w-full gap-2 border border-border bg-primary text-primary-foreground"
+                        >
+                            <GoogleLogoIcon size={18} />
+                            Continue with Google
+                        </Button>
+                        {/* The official Google button stays in the workflow,
+                            invisibly overlaid so clicks still produce the ID
+                            token Supabase verifies. */}
+                        <div
+                            aria-hidden
+                            className="absolute inset-0 flex cursor-pointer items-center justify-center opacity-0"
+                        >
+                            <GoogleLogin
+                                onSuccess={async (credentialResponse) => {
+                                    if (!credentialResponse.credential) return;
+                                    const ok = await handleLogin(
+                                        credentialResponse.credential
+                                    );
+                                    if (ok && onClose) onClose();
+                                }}
+                                onError={() => {
+                                    console.error('Google login widget failed');
+                                }}
+                                theme="outline"
+                                shape="rectangular"
+                                text="continue_with"
+                                width={300}
+                            />
+                        </div>
                     </div>
 
-                    <div className="mt-6 border-t border-border pt-6 text-center">
+                    <div className="mt-6 w-full border-t border-border pt-6 text-center">
                         <p className="text-sm text-muted-foreground">
                             Want to explore first, without signing up? Try{' '}
                             <button
                                 type="button"
                                 onClick={() => navigate('/practice')}
-                                className="font-medium text-foreground underline-offset-4 underline hover:text-blue-500"
+                                className="font-medium text-primary underline underline-offset-4 hover:text-chart-1"
                             >
-                                Computer Science practice questions
+                                Computer Science Practice Questions
                             </button>
                         </p>
                     </div>
 
                     {import.meta.env.DEV && (
-                        <div className="mt-5 border border-red-400/50 bg-red-500/10 backdrop-blur-xl p-3 w-full">
-                            <h3 className="text-black dark:text-white text-center font-semibold">
+                        <div className="mt-5 w-full border border-destructive/50 bg-destructive/10 p-3 backdrop-blur-xl">
+                            <h3 className="text-center font-semibold text-foreground">
                                 Dev Tools
                             </h3>
-                            <p className="text-black dark:text-white text-center mb-2 text-sm">
+                            <p className="mb-2 text-center text-sm text-foreground">
                                 Login as `test@example.com`
                             </p>
 
                             <button
                                 onClick={handleDevLogin}
-                                className="w-full bg-red-500/80 hover:bg-red-600 text-white p-2 cursor-pointer transition-all backdrop-blur-xl shadow-sm"
+                                className="w-full cursor-pointer bg-destructive p-2 text-destructive-foreground transition-all hover:bg-destructive/90"
                             >
                                 Log In (Local Dev)
                             </button>
                         </div>
                     )}
 
-                    <div className="mt-6 text-xs text-gray-400 text-center w-full">
+                    <div className="mt-6 w-full text-center text-xs text-muted-foreground">
                         <p className="mt-4 text-center text-[11px] leading-relaxed text-muted-foreground">
                             By continuing, you agree to our{' '}
                             <Link

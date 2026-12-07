@@ -145,7 +145,11 @@ const QuestionContent = ({
                                                 : 'text-destructive'
                                         }`}
                                     >
-                                        {percentage}% chose this
+                                        {percentage}%
+                                        <span className="hidden sm:inline">
+                                            {' '}
+                                            chose this
+                                        </span>
                                     </span>
                                 )}
 

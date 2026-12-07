@@ -1,7 +1,10 @@
 // This custom hook manages all the local state related to a single question,such as the user's selected answer, the result, and whether the answer is revealed.
 import React, { useCallback, useEffect, useState } from 'react';
 import type { Question } from '@/shared/types/storage.ts';
-import { isMultipleSelection } from '../utils/questionUtils.ts';
+import {
+    isMultipleSelection,
+    parseNumericalInput,
+} from '../utils/questionUtils.ts';
 
 // Manages the interactive state for a question card.
 export const useQuestionState = (currentQuestion: Question) => {
@@ -26,7 +29,7 @@ export const useQuestionState = (currentQuestion: Question) => {
     ) => {
         // Prevent input changes after the answer has been revealed.
         if (showAnswer) return;
-        setNumericalAnswer(e.target.valueAsNumber);
+        setNumericalAnswer(parseNumericalInput(e.target.value));
     };
 
     // Handles the selection of an option for both single and multiple-choice questions.

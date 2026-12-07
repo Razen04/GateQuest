@@ -1,4 +1,9 @@
-import { ChartBar, SpinnerGap } from '@phosphor-icons/react';
+import {
+    ChartBarIcon,
+    ClockUserIcon,
+    SpinnerGapIcon,
+    UsersThreeIcon,
+} from '@phosphor-icons/react';
 import type { Database } from '@/shared/types/supabase.ts';
 import { formatTime } from '@/shared/utils/helper';
 import { hasEnoughPeerData, MIN_PEER_ATTEMPTS } from '../../utils/peerStats';
@@ -19,7 +24,7 @@ const QuestionPeerStats = ({
     if (loading) {
         return (
             <div className="flex items-center justify-center py-6 text-muted-foreground text-sm mb-2">
-                <SpinnerGap
+                <SpinnerGapIcon
                     className="animate-spin mr-2 h-5 w-5"
                     weight="bold"
                 />
@@ -31,7 +36,7 @@ const QuestionPeerStats = ({
     if (message) {
         return (
             <div className="mt-4 mb-2 border border-dashed border-border bg-muted p-4 text-center shadow-sm text-muted-foreground">
-                <ChartBar
+                <ChartBarIcon
                     className="mx-auto mb-2 h-6 w-6 text-muted-foreground"
                     weight="duotone"
                 />
@@ -51,7 +56,7 @@ const QuestionPeerStats = ({
     if (!hasEnoughPeerData(safeTotal)) {
         return (
             <div className="mt-6 mb-2 border border-dashed border-border bg-muted p-4 text-center shadow-sm text-muted-foreground">
-                <ChartBar
+                <ChartBarIcon
                     className="mx-auto mb-2 h-6 w-6 text-muted-foreground"
                     weight="duotone"
                 />
@@ -79,7 +84,10 @@ const QuestionPeerStats = ({
         <div className="mt-6 mb-2 border border-border shadow-md">
             {/* Header */}
             <div className="flex items-center gap-2 border-b border-border px-4 py-3">
-                <ChartBar className="h-5 w-5 text-primary" weight="duotone" />
+                <ChartBarIcon
+                    className="h-5 w-5 text-primary"
+                    weight="duotone"
+                />
                 <h2 className="text-lg font-semibold text-foreground">
                     Question Statistics
                 </h2>
@@ -112,9 +120,12 @@ const QuestionPeerStats = ({
                 {/* Stats Grid */}
                 <div className="grid grid-cols-2 gap-2 text-sm">
                     <div className="flex flex-col items-center p-3 bg-muted">
-                        <span className="text-xs text-muted-foreground">
-                            Average Time Taken
-                        </span>
+                        <div className="flex items-center gap-1">
+                            <ClockUserIcon />
+                            <span className="hidden md:block text-xs text-muted-foreground">
+                                Average Time Taken
+                            </span>
+                        </div>
                         <span className="font-medium text-foreground">
                             {avg_time_seconds
                                 ? `${formatTime(avg_time_seconds)}`
@@ -122,9 +133,12 @@ const QuestionPeerStats = ({
                         </span>
                     </div>
                     <div className="flex flex-col items-center p-3 bg-muted">
-                        <span className="text-xs text-muted-foreground">
-                            Number of people attempted
-                        </span>
+                        <div className="flex items-center gap-1">
+                            <UsersThreeIcon />
+                            <span className="text-xs text-muted-foreground">
+                                Number of people attempted
+                            </span>
+                        </div>
                         <span className="font-medium text-foreground">
                             {total_attempts}
                         </span>

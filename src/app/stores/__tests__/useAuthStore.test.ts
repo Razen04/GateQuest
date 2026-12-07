@@ -105,8 +105,9 @@ describe('handleLogin', () => {
         });
         useAuthStore.setState({ showLogin: true }, false);
 
-        await useAuthStore.getState().handleLogin('google-id-token');
+        const ok = await useAuthStore.getState().handleLogin('google-id-token');
 
+        expect(ok).toBe(true);
         expect(useAuthStore.getState().showLogin).toBe(false);
         expect(toast.error).not.toHaveBeenCalled();
         expect(supabase.auth.signInWithIdToken).toHaveBeenCalledWith({
@@ -124,8 +125,9 @@ describe('handleLogin', () => {
         });
         useAuthStore.setState({ showLogin: true }, false);
 
-        await useAuthStore.getState().handleLogin('bad-token');
+        const ok = await useAuthStore.getState().handleLogin('bad-token');
 
+        expect(ok).toBe(false);
         expect(toast.error).toHaveBeenCalledWith('Failed to log in');
         expect(useAuthStore.getState().showLogin).toBe(true); // unchanged
     });
