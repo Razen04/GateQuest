@@ -6,6 +6,7 @@
 - Fixed mock time-taken with a hybrid wall-clock/per-question timer rule and cleaned up the attempt breakdown and duplicate leaderboard entry.
 - Added video solutions with a Text/Video explanation switcher, click-to-load privacy-enhanced YouTube embed and ad-blocker guidance.
 - Updated the FAQ with mocks, discussions, supporter tiers, notifications and account deletion. [FAQ](https://gate-quest.vercel.app/about)
+- Polished mobile QuestionCard layouts and login theming, added a custom Google button, and fixed NAT/desktop action buttons and protocol-less social links.
 
 # v0.12.3 - 2026-11-29
 
