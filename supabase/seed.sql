@@ -1000,6 +1000,11 @@ VALUES
  'Four conditions: Mutual Exclusion, Hold and Wait, No Preemption, Circular Wait. Preemption alone is not correct.',
  'https://www.isro.gov.in');
 
+-- Test video solution (rickroll) for the first seeded question.
+update public.questions
+set explanation = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+where id = 'a0000000-0000-0000-0000-000000000001'::uuid;
+
 
 INSERT INTO public.user_question_activity (user_id, question_id, subject_id, branch_id, subject, was_correct, attempt_number)
 VALUES 
