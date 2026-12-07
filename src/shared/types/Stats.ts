@@ -38,7 +38,19 @@ export interface StudyPlan {
     isTargetMetToday: boolean;
 }
 
+export interface StudyTimeSummary {
+    todaySeconds: number;
+    yesterdaySeconds: number;
+    lifetimeSeconds: number;
+    week: { day: string; seconds: number }[];
+    peerCount: number;
+    peerTodayAvg: number;
+    peerIncreaseAvg: number;
+    percentile: number;
+}
+
 export interface Stats {
+    studyTime: StudyTimeSummary;
     progress: number;
     accuracy: number;
     subjectStats: SubjectStat[];

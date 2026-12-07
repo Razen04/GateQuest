@@ -616,6 +616,39 @@ export type Database = {
                     },
                 ];
             };
+            video_feedback: {
+                Row: {
+                    created_at: string;
+                    question_id: string;
+                    updated_at: string;
+                    user_id: string;
+                    vote: number;
+                };
+                ComputedFields: never;
+                Insert: {
+                    created_at?: string;
+                    question_id: string;
+                    updated_at?: string;
+                    user_id: string;
+                    vote: number;
+                };
+                Update: {
+                    created_at?: string;
+                    question_id?: string;
+                    updated_at?: string;
+                    user_id?: string;
+                    vote?: number;
+                };
+                Relationships: [
+                    {
+                        foreignKeyName: 'video_feedback_question_id_fkey';
+                        columns: ['question_id'];
+                        isOneToOne: false;
+                        referencedRelation: 'questions';
+                        referencedColumns: ['id'];
+                    },
+                ];
+            };
             questions: {
                 Row: {
                     added_by: string | null;
@@ -1439,6 +1472,30 @@ export type Database = {
             };
             get_mock_session_time: {
                 Args: { p_test_id: string };
+                Returns: Json;
+            };
+            get_study_time_summary: {
+                Args: Record<PropertyKey, never>;
+                Returns: Json;
+            };
+            record_study_time: {
+                Args: {
+                    p_branch_id?: string | null;
+                    p_day: string;
+                    p_seconds: number;
+                };
+                Returns: undefined;
+            };
+            get_video_feedback: {
+                Args: { p_question_id: string };
+                Returns: Json;
+            };
+            set_video_feedback: {
+                Args: { p_question_id: string; p_vote: number };
+                Returns: Json;
+            };
+            suggest_video: {
+                Args: { p_question_id: string; p_url: string };
                 Returns: Json;
             };
             get_mock_summary: { Args: { p_test_id: string }; Returns: Json };

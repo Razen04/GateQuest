@@ -1,6 +1,10 @@
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
-import type { Stats, SubjectStat } from '@/shared/types/Stats.ts';
+import type {
+    Stats,
+    StudyTimeSummary,
+    SubjectStat,
+} from '@/shared/types/Stats.ts';
 import type { DashboardResponse } from '@/shared/types/StatsType.js';
 import { supabase } from '@/shared/utils/supabaseClient.ts';
 import { useAuthStore } from './useAuthStore.ts';
@@ -8,7 +12,19 @@ import { useGoalStore } from './useGoalStore.ts';
 
 const STATS_TTL = 60_000;
 
+const emptyStudyTime: StudyTimeSummary = {
+    todaySeconds: 0,
+    yesterdaySeconds: 0,
+    lifetimeSeconds: 0,
+    week: [],
+    peerCount: 0,
+    peerTodayAvg: 0,
+    peerIncreaseAvg: 0,
+    percentile: 0,
+};
+
 const defaultStats: Stats = {
+    studyTime: emptyStudyTime,
     progress: 0,
     accuracy: 0,
     subjectStats: [],
@@ -92,6 +108,36 @@ export const useStatsStore = create<StatsState>()(
 
                     const dashboardData = data as unknown as DashboardResponse;
 
+                    const { data: studyData, error: studyError } =
+                        await supabase.rpc('get_study_time_summary');
+                    if (studyError) {
+                        console.warn(
+                            'Study time fetch failed:',
+                            studyError.message
+                        );
+                    }
+                    const rawStudy = (studyData ?? {}) as Record<
+                        string,
+                        unknown
+                    >;
+                    const studyTime: StudyTimeSummary = {
+                        todaySeconds: Number(rawStudy.today_seconds) || 0,
+                        yesterdaySeconds:
+                            Number(rawStudy.yesterday_seconds) || 0,
+                        lifetimeSeconds: Number(rawStudy.lifetime_seconds) || 0,
+                        week: Array.isArray(rawStudy.week)
+                            ? (rawStudy.week as {
+                                  day: string;
+                                  seconds: number;
+                              }[])
+                            : [],
+                        peerCount: Number(rawStudy.peer_count) || 0,
+                        peerTodayAvg: Number(rawStudy.peer_today_avg) || 0,
+                        peerIncreaseAvg:
+                            Number(rawStudy.peer_increase_avg) || 0,
+                        percentile: Number(rawStudy.percentile) || 0,
+                    };
+
                     // Read cross-store value at call time
                     const userGoal = useGoalStore.getState().userGoal;
 
@@ -153,6 +199,7 @@ export const useStatsStore = create<StatsState>()(
                     set(
                         {
                             stats: {
+                                studyTime,
                                 progress: overallUniqueProgressPercent,
                                 accuracy:
                                     primaryExamStats.overall_accuracy || 0,

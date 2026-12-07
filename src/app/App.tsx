@@ -9,6 +9,7 @@
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { BrowserRouter as Router } from 'react-router-dom';
 import AppRoutes from '@/app/routes/AppRoutes.tsx';
+import { useStudyTimeTracker } from '@/features/dashboard/hooks/useStudyTimeTracker';
 import { OfflineBanner } from '@/shared/components/OfflineBanner';
 import { useApplyTheme } from '@/shared/hooks/useApplyTheme';
 import { useAuthEffects } from './effects/useAuthEffects';
@@ -24,6 +25,7 @@ function AppContent() {
     useGoalEffects();
     useStatsEffects();
     useOfflineEffects();
+    useStudyTimeTracker();
 
     return <AppRoutes />;
 }

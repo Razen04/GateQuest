@@ -12,8 +12,10 @@ import {
     TrophyIcon,
 } from '@phosphor-icons/react';
 import { motion } from 'framer-motion';
-import { useEffect, useMemo, useState } from 'react';
+import type { TouchEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Line, LineChart, ResponsiveContainer } from 'recharts';
 import { useAuthStore } from '@/app/stores/useAuthStore';
 import { useStatsStore } from '@/app/stores/useStatsStore';
 // UI Components
@@ -37,7 +39,10 @@ import { ContinueSessionWidget } from '../components/ContinueSessionWidget';
 import StatCard from '../components/StatCard';
 import StreakMap from '../components/StreakMap';
 import StudyPlan from '../components/StudyPlan';
+import { StudyTimeStatCard } from '../components/StudyTimeStatCard';
 import { WebNotificationToggle } from '../components/WebNotificationToggle';
+import { slideAfterSwipe } from '../utils/heroSlides';
+import { STUDY_TREND_STROKE, studyTrend } from '../utils/studyTrend';
 
 const Dashboard = () => {
     const isLogin = useAuthStore((s) => s.user !== null && s.user.id !== '1');
@@ -63,6 +68,37 @@ const Dashboard = () => {
     );
     const featuredMockId = featuredMock?.mockId ?? null;
     const slideCount = featuredMockId ? 3 : 2;
+
+    const mobileTrend = studyTrend(
+        stats.studyTime.todaySeconds,
+        stats.studyTime.yesterdaySeconds
+    );
+    const mobileSpark = stats.studyTime.week.map((entry) => ({
+        day: entry.day,
+        minutes: Math.round(entry.seconds / 60),
+    }));
+
+    const touchStart = useRef<{ x: number; y: number } | null>(null);
+    const handleTouchStart = (e: TouchEvent) => {
+        const touch = e.touches[0];
+        if (touch) {
+            touchStart.current = { x: touch.clientX, y: touch.clientY };
+        }
+    };
+    const handleTouchEnd = (e: TouchEvent) => {
+        const start = touchStart.current;
+        touchStart.current = null;
+        if (!start || pinnedMockId) return;
+        const end = e.changedTouches[0];
+        if (!end) return;
+        const next = slideAfterSwipe(
+            currentSlide,
+            end.clientX - start.x,
+            end.clientY - start.y,
+            slideCount
+        );
+        if (next !== null) setCurrentSlide(next);
+    };
 
     const prefersReducedMotion = useMemo(() => {
         if (typeof window === 'undefined') return false;
@@ -153,11 +189,11 @@ const Dashboard = () => {
                     variants={itemVariants}
                     onMouseEnter={() => setIsPaused(true)}
                     onMouseLeave={() => setIsPaused(false)}
-                    className="relative grid grid-rows-1 overflow-hidden border border-border bg-card shadow-sm lg:col-span-8"
+                    onTouchStart={handleTouchStart}
+                    onTouchEnd={handleTouchEnd}
+                    style={{ touchAction: 'pan-y' }}
+                    className="relative grid grid-rows-1 overflow-hidden border border-border bg-card shadow-sm lg:col-span-12"
                 >
-                    {/* Subtle Top Inner Glow */}
-                    <div className="pointer-events-none absolute -top-24 -right-24 z-0 h-60 w-60 bg-primary/10 blur-3xl" />
-
                     {/* Slide indicators — top right. Hidden while a
                         mock is pinned: the hero stays on it. */}
                     {!pinnedMockId && (
@@ -211,25 +247,77 @@ const Dashboard = () => {
                             </p>
                         </div>
 
-                        <div className="relative z-10 mt-6 flex items-center gap-4 border-t border-border pt-6">
-                            <div className="flex-1 space-y-1.5">
-                                <div className="flex justify-between font-mono text-xs font-medium text-muted-foreground">
-                                    <span>SYLLABUS COVERAGE</span>
-                                    <span>{userProgress}%</span>
-                                </div>
+                        <div className="relative z-10 mt-4 flex flex-wrap gap-2 border-t border-border pt-4 sm:hidden">
+                            <span className="inline-flex items-center gap-1.5 border border-chart-2/20 bg-chart-2/10 px-2 py-1 text-[10px] font-bold tracking-wider text-muted-foreground">
+                                <ClockIcon size={12} className="text-chart-2" />
+                                <strong className="text-foreground">
+                                    Time Spent:{' '}
+                                    {formatCountdown(
+                                        stats.studyTime.todaySeconds
+                                    )}
+                                </strong>
+                                {mobileSpark.length > 1 && (
+                                    <div className="h-3 w-6 shrink-0">
+                                        <ResponsiveContainer
+                                            width="100%"
+                                            height="100%"
+                                        >
+                                            <LineChart
+                                                data={mobileSpark}
+                                                margin={{
+                                                    top: 1,
+                                                    right: 1,
+                                                    bottom: 1,
+                                                    left: 1,
+                                                }}
+                                            >
+                                                <Line
+                                                    type="monotone"
+                                                    dataKey="minutes"
+                                                    stroke={
+                                                        STUDY_TREND_STROKE[
+                                                            mobileTrend
+                                                        ]
+                                                    }
+                                                    strokeWidth={2}
+                                                    dot={false}
+                                                    isAnimationActive={false}
+                                                />
+                                            </LineChart>
+                                        </ResponsiveContainer>
+                                    </div>
+                                )}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 border border-primary/20 bg-primary/10 px-2 py-1 text-[10px] font-bold tracking-wider text-muted-foreground">
+                                <ChartLine size={12} className="text-primary" />
+                                <strong className="text-foreground">
+                                    Progress: {userProgress}%
+                                </strong>
+                            </span>
+                            <span className="inline-flex items-center gap-1.5 border border-chart-3/20 bg-chart-3/10 px-2 py-1 text-[10px] font-bold tracking-wider text-muted-foreground">
+                                <Medal size={12} className="text-chart-3" />
+                                <strong className="text-foreground">
+                                    Accuracy: {userAccuracy}%
+                                </strong>
+                            </span>
+                        </div>
 
-                                <div className="h-2 w-full overflow-hidden bg-muted">
-                                    <motion.div
-                                        initial={{ width: 0 }}
-                                        animate={{ width: `${userProgress}%` }}
-                                        transition={{
-                                            duration: 1.2,
-                                            ease: 'easeOut',
-                                        }}
-                                        className="h-full bg-primary"
-                                    />
-                                </div>
-                            </div>
+                        <div className="relative z-10 mt-6 hidden grid-cols-1 gap-3 border-t border-border pt-6 sm:grid sm:grid-cols-3">
+                            <StudyTimeStatCard studyTime={stats.studyTime} />
+                            <StatCard
+                                icon={ChartLine}
+                                title="Overall Progress"
+                                value={`${userProgress}%`}
+                                iconColor="text-primary"
+                                bgColor="bg-primary/10"
+                            />
+                            <StatCard
+                                icon={Medal}
+                                title="Accuracy Rate"
+                                value={`${userAccuracy}%`}
+                                iconColor="text-chart-3"
+                                bgColor="bg-chart-3/10"
+                            />
                         </div>
                     </motion.div>
 
@@ -278,7 +366,7 @@ const Dashboard = () => {
                             <Button
                                 variant="ghost"
                                 onClick={() => setCurrentSlide(0)}
-                                className="rounded-none font-medium text-muted-foreground hover:text-foreground"
+                                className="hidden rounded-none font-medium text-muted-foreground hover:text-foreground sm:inline-flex"
                             >
                                 Back to overview
                             </Button>
@@ -328,28 +416,35 @@ const Dashboard = () => {
                                     {heroIsLive
                                         ? 'Window closes in '
                                         : 'Starts in '}
-                                    <span className="font-mono font-semibold text-foreground">
+                                    <span className="inline-flex items-center gap-1 border border-primary/20 bg-primary/10 px-2 py-0.5 font-mono font-semibold text-primary">
+                                        {heroIsLive ? (
+                                            <PlayIcon size={10} weight="fill" />
+                                        ) : (
+                                            <ClockIcon size={10} />
+                                        )}
                                         {formatCountdown(
                                             heroIsLive
                                                 ? featuredMock.secondsUntilEnd
                                                 : featuredMock.secondsUntilStart
                                         )}
                                     </span>
-                                    {' · '}
-                                    {featuredMock.questionCount} questions ·{' '}
-                                    {featuredMock.totalMarks} marks
+                                    <span className="hidden sm:inline">
+                                        {' · '}
+                                        {featuredMock.questionCount} questions ·{' '}
+                                        {featuredMock.totalMarks} marks
+                                    </span>
                                 </p>
 
                                 {(featuredMock.blurb ||
                                     featuredMock.announcement) && (
-                                    <p className="max-w-xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                                    <p className="hidden max-w-xl text-xs leading-relaxed text-muted-foreground sm:block sm:text-sm">
                                         {featuredMock.blurb ||
                                             featuredMock.announcement}
                                     </p>
                                 )}
 
                                 {featuredMock.state === 'upcoming' && (
-                                    <p className="font-mono text-xs text-muted-foreground">
+                                    <p className="hidden font-mono text-xs text-muted-foreground sm:block">
                                         {formatDateTime(
                                             new Date(
                                                 featuredMock.startsAt
@@ -390,39 +485,21 @@ const Dashboard = () => {
                                             '/topic-test-generate?tab=mocks'
                                         )
                                     }
-                                    className="rounded-none font-medium text-muted-foreground hover:text-foreground"
+                                    className="hidden rounded-none font-medium text-muted-foreground hover:text-foreground sm:inline-flex"
                                 >
                                     All mocks
                                 </Button>
 
                                 {featuredMock.state === 'upcoming' && (
-                                    <AddToCalendarButton mock={featuredMock} />
+                                    <div className="hidden sm:block">
+                                        <AddToCalendarButton
+                                            mock={featuredMock}
+                                        />
+                                    </div>
                                 )}
                             </div>
                         </motion.div>
                     )}
-                </motion.div>
-
-                {/* Stat Highlights Bento — unchanged */}
-                <motion.div
-                    variants={itemVariants}
-                    className="grid grid-cols-1 gap-4 lg:col-span-4"
-                >
-                    <StatCard
-                        icon={ChartLine}
-                        title="Overall Progress"
-                        value={`${userProgress}%`}
-                        iconColor="text-primary"
-                        bgColor="bg-primary/10"
-                    />
-
-                    <StatCard
-                        icon={Medal}
-                        title="Accuracy Rate"
-                        value={`${userAccuracy}%`}
-                        iconColor="text-chart-3"
-                        bgColor="bg-chart-3/10"
-                    />
                 </motion.div>
             </motion.div>
 
