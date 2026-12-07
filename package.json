@@ -1,8 +1,8 @@
 {
     "name": "gate-prep",
     "private": true,
-    "version": "0.12.3",
-    "last_updated": "2026-11-29",
+    "version": "0.12.4",
+    "last_updated": "2026-12-07",
     "type": "module",
     "scripts": {
         "dev": "vite",

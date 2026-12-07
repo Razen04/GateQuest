@@ -1,4 +1,13 @@
-# v0.12.3 - 2026-11-29 (Latest)
+# v0.12.4 - 2026-12-07 (Latest)
+
+- Added study-time tracking with active-route detection, branch peer comparison and a 7-day sparkline on the dashboard.
+- Scheduled mocks now stay in the dashboard hero rotation until the 24-hour takeover. The mobile hero is compact and swipeable.
+- Mock results now grade every stored attempt server-side, are re-runnable, and no longer show skipped attempts as incorrect.
+- Fixed mock time-taken with a hybrid wall-clock/per-question timer rule and cleaned up the attempt breakdown and duplicate leaderboard entry.
+- Added video solutions with a Text/Video explanation switcher, click-to-load privacy-enhanced YouTube embed and ad-blocker guidance.
+- Updated the FAQ with mocks, discussions, supporter tiers, notifications and account deletion. [FAQ](https://gate-quest.vercel.app/about)
+
+# v0.12.3 - 2026-11-29
 
 - Added a **Discussion** tab to Mock Test results with threaded replies, `#Q.No.` question references, `@username` mentions and notifications.
 - Added basic client-side profanity moderation for discussion comments.

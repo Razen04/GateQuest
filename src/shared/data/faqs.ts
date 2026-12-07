@@ -8,7 +8,7 @@ export const faqs: Faq[] = [
             {
                 type: 'text',
                 content:
-                    'GATEQuest is a free, open-source platform designed to help students prepare for the GATE (Graduate Aptitude Test in Engineering) exam. My goal is to provide high-quality PYQs in a modern, user-friendly interface.',
+                    'GATEQuest is a free, open-source platform designed to help students prepare for the GATE (Graduate Aptitude Test in Engineering) exam. My goal is to provide high-quality PYQs and mock tests in a modern, user-friendly interface.',
             },
         ],
     },
@@ -18,7 +18,17 @@ export const faqs: Faq[] = [
             {
                 type: 'text',
                 content:
-                    'Yes, GATEQuest is and always will be free to use, provided as long as I can keep it free.',
+                    'The core platform — practice, PYQs, topic tests, mock attempts, scores and discussions — is free to use. Optional ',
+            },
+            {
+                type: 'link',
+                text: 'supporter tiers',
+                href: 'https://gate-quest.vercel.app/donate',
+            },
+            {
+                type: 'text',
+                content:
+                    ' unlock cosmetic perks and extras like in-depth mock analysis. There are no ads or forced payments.',
             },
         ],
     },
@@ -28,7 +38,7 @@ export const faqs: Faq[] = [
             {
                 type: 'text',
                 content:
-                    'Nope, that will defeat the purpose of being distraction-free. If money ever becomes a problem, I will ask for donations upfront or close the project.',
+                    'Nope, that would defeat the purpose of being distraction-free. If money ever becomes a problem, I will ask for donations upfront or close the project.',
             },
         ],
     },
@@ -38,11 +48,11 @@ export const faqs: Faq[] = [
             {
                 type: 'text',
                 content:
-                    "No there isn't any as of now, in future maybe if someone wishes to make can contact me on Discord but there is PWA and here is the link how to use it ",
+                    'There is no native app right now. GATEQuest is a PWA, so you can install it on your phone from the browser. Here is a quick guide: ',
             },
             {
                 type: 'link',
-                text: 'PWA',
+                text: 'PWA installation guide',
                 href: 'https://www.youtube.com/watch?v=iJteraObjgs',
             },
         ],
@@ -58,7 +68,7 @@ export const faqs: Faq[] = [
                 text: 'GOPDF PYQs repository',
                 href: 'https://github.com/GATEOverflow/GO-PDFs',
             },
-            { type: 'text', content: 'and official GATE Paper Archive.' },
+            { type: 'text', content: ' and official GATE Paper Archive.' },
         ],
     },
     {
@@ -67,7 +77,33 @@ export const faqs: Faq[] = [
             {
                 type: 'text',
                 content:
-                    'Except for descriptive and out-of-syllabus questions, all are present in the app (only for CS, DA, EC, EE, ME, XL branch as of now). I may add descriptive questions in the future.',
+                    'Except for descriptive and out-of-syllabus questions, all are present in the app (currently for CS, DA, EC, EE, ME and XL branches). I may add descriptive questions in the future.',
+            },
+        ],
+    },
+    {
+        question: 'What are Mock Tests?',
+        answer: [
+            {
+                type: 'text',
+                content:
+                    'Mock Tests are scheduled papers for each branch. They open at a fixed time, show a countdown in the lobby, and close after the window ends. You can see scores after release, compare on the leaderboard, and discuss the paper with other students. ',
+            },
+            {
+                type: 'link',
+                text: 'Browse mock tests',
+                href: 'https://gate-quest.vercel.app/topic-test-generate?tab=mocks',
+            },
+            { type: 'text', content: '.' },
+        ],
+    },
+    {
+        question: 'Why are some mock analyses or leaderboards locked?',
+        answer: [
+            {
+                type: 'text',
+                content:
+                    'Attempts and scores are always free. For non-beta mocks, deep analysis, question-by-question review, practice-from-mock and the leaderboard unlock at Bronze tier (₹50 cumulative). Beta mocks are free for everyone. You can also practice a mock after its window closes without a tier.',
             },
         ],
     },
@@ -77,7 +113,7 @@ export const faqs: Faq[] = [
             {
                 type: 'text',
                 content:
-                    'Most probably you will because everything is done manually so would like you to let me know about it via reporting question through the app itself. It will make the app better for everyone.',
+                    'Please report it from inside the app using the report button on the question. Everything is maintained manually, so reports are the fastest way to make the app better for everyone.',
             },
         ],
     },
@@ -121,7 +157,7 @@ export const faqs: Faq[] = [
             {
                 type: 'text',
                 content:
-                    '. This helps us track all feedback in one place. You can also join our ',
+                    '. This helps track all feedback in one place. You can also join our ',
             },
             {
                 type: 'link',
@@ -129,6 +165,23 @@ export const faqs: Faq[] = [
                 href: 'https://discord.gg/dFmg3g52c5',
             },
             { type: 'text', content: ' and report the issue directly.' },
+        ],
+    },
+    // --- Supporter tiers ---
+    {
+        question: 'What do supporter tiers unlock?',
+        answer: [
+            {
+                type: 'text',
+                content:
+                    'Bronze (₹50 cumulative) unlocks tier frames, avatar and banner uploads, all accent themes, AMOLED mode, custom AI prompts, mock analysis and unlimited test history. Gold (₹169) adds animated avatars and banners plus a Discord patron role. Platinum (₹569) adds the Platinum frame and name color. See the ',
+            },
+            {
+                type: 'link',
+                text: 'donation page',
+                href: 'https://gate-quest.vercel.app/donate',
+            },
+            { type: 'text', content: ' for the full list.' },
         ],
     },
 
@@ -139,7 +192,48 @@ export const faqs: Faq[] = [
             {
                 type: 'text',
                 content:
-                    "I take privacy seriously that is why you can use the platform without signing up but analytics require sign-in therefore that is something I can't avoid but rest assured I have taken very little information about you and that is your email id which cannot be changed but other things like name, institution can be changed so you don't necessarily have to use your real details.",
+                    'You can use most of the platform without signing in, but progress, analytics and discussions require an account. Data collection is minimal: your email cannot be changed, while name, institution and other profile details can be edited or left fake. See the ',
+            },
+            {
+                type: 'link',
+                text: 'Privacy Policy',
+                href: 'https://gate-quest.vercel.app/privacy',
+            },
+            { type: 'text', content: ' for details.' },
+        ],
+    },
+    {
+        question: 'What about Terms-of-Service(ToS)?',
+        answer: [
+            {
+                type: 'text',
+                content: 'The terms are very clear and can be read from here: ',
+            },
+            {
+                type: 'link',
+                text: 'Terms-of-Service',
+                href: 'https://gate-quest.vercel.app/terms',
+            },
+            { type: 'text', content: ' for details.' },
+        ],
+    },
+    {
+        question: 'Which notifications will I receive?',
+        answer: [
+            {
+                type: 'text',
+                content:
+                    'In-app notifications are scoped to your chosen branch, so you only hear about mocks relevant to you. You also get notified when someone replies to your comment or mentions you with @username. Notifications are kept for the last 30 days.',
+            },
+        ],
+    },
+    {
+        question: 'Can I delete my account?',
+        answer: [
+            {
+                type: 'text',
+                content:
+                    'Yes. Account deletion is available in Account Settings. Your identity is detached, stored uploads are removed, and any comments or reports you made are kept anonymously as "Deleted-User" so shared discussions stay intact.',
             },
         ],
     },
