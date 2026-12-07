@@ -174,12 +174,12 @@ export function VideoSolution({
             {videoId ? (
                 <>
                     {adNoteVisible && (
-                        <div className="flex flex-wrap items-center justify-between  border border-border bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
+                        <div className="w-full flex flex-wrap items-center justify-between border border-border bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">
                             <button
                                 type="button"
                                 onClick={dismissAdNote}
                                 aria-label="Dismiss ad blocker note"
-                                className="ml-auto hover:text-foreground"
+                                className="hover:text-foreground"
                             >
                                 <XIcon size={12} />
                             </button>

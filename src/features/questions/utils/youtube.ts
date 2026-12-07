@@ -8,7 +8,9 @@ export type YouTubeSegment = {
 
 function parseYouTubeUrl(input: string | null | undefined): URL | null {
     if (!input) return null;
-    const value = input.trim();
+    // Stored links often come from HTML/rich text and contain `&amp;`.
+    // Normalize those before parsing so `t`/`end` aren't lost.
+    const value = input.trim().replace(/&amp;|&#38;|&#x26;/gi, '&');
     if (!value) return null;
     try {
         return new URL(value.startsWith('http') ? value : `https://${value}`);

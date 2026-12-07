@@ -2,7 +2,6 @@ import { AnimatePresence, motion } from 'framer-motion';
 import React, { lazy, Suspense, useState } from 'react';
 import ModernLoader from '@/shared/components/ModernLoader';
 import type { Question, RevisionQuestion } from '@/shared/types/storage';
-import { parseYouTubeVideoId } from '../../utils/youtube';
 import { VideoSolution } from './VideoSolution';
 
 const MathRenderer = lazy(() => import('../Renderers/MathRenderer'));
@@ -15,7 +14,6 @@ const QuestionExplanation: React.FC<QuestionExplanationProps> = ({
     question,
 }) => {
     const textToRender = question.answer_text;
-    const hasVideo = Boolean(parseYouTubeVideoId(question.explanation));
     const [tab, setTab] = useState<'text' | 'video'>(
         textToRender ? 'text' : 'video'
     );
@@ -64,7 +62,7 @@ const QuestionExplanation: React.FC<QuestionExplanationProps> = ({
                                 it seems incorrect or unclear, please report it.
                                 You can look at GO explanation too.
                             </p>
-                            <div className="text-sm leading-relaxed text-foreground">
+                            <div className="overflow-auto text-sm leading-relaxed text-foreground">
                                 <Suspense fallback={<ModernLoader />}>
                                     <MathRenderer text={textToRender} />
                                 </Suspense>

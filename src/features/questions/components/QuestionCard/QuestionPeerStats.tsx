@@ -132,10 +132,10 @@ const QuestionPeerStats = ({
                                 : '-'}
                         </span>
                     </div>
-                    <div className="flex flex-col items-center p-3 bg-muted">
+                    <div className="flex md:flex-col items-center p-3 bg-muted">
                         <div className="flex items-center gap-1">
                             <UsersThreeIcon />
-                            <span className="text-xs text-muted-foreground">
+                            <span className="md:block text-xs text-muted-foreground">
                                 Number of people attempted
                             </span>
                         </div>
