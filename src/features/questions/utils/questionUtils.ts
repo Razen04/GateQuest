@@ -25,9 +25,9 @@ export const isMockQuestion = (q: Question): boolean =>
 /**
  * Source badge text.
  *
- * Mocks read `EXAM BRANCH MOCK YEAR` (e.g. "GATE CS MOCK 2026") so the
- * branch is visible where the shift number would normally sit. Regular
- * PYQs keep `EXAM SET YEAR`.
+ * Mocks read `EXAM BRANCH SET n QUEST MOCK YEAR` and regular PYQs read
+ * `EXAM BRANCH SET n YEAR` (e.g. "GATE CS SET 1 2026"). `metadata.set` is the
+ * branch and `metadata.shift` is the paper set number; either may be absent.
  */
 export const getQuestionSourceLabel = (q: Question): string => {
     if (!q.year) return 'Year Unknown';
@@ -36,9 +36,13 @@ export const getQuestionSourceLabel = (q: Question): string => {
         ? q.metadata.exam
         : [q.metadata?.exam || 'GATE'];
     const branch = q.metadata?.set?.trim();
+    const shift = q.metadata?.shift;
 
     const parts = [exams.join(' / ').toUpperCase()];
     if (branch) parts.push(branch);
+    if (shift !== undefined && shift !== null && `${shift}`.trim() !== '') {
+        parts.push(`SET ${shift}`);
+    }
     if (isMockQuestion(q)) parts.push('QUEST MOCK');
     parts.push(String(q.year));
 

@@ -71,19 +71,35 @@ describe('getQuestionSourceLabel', () => {
         );
     });
 
-    it('leaves official PYQs as EXAM SET YEAR', () => {
+    it('appends the paper set number when shift is present', () => {
         expect(
             getQuestionSourceLabel(
                 makeQuestion({
                     metadata: {
                         exam: 'gate',
-                        set: '2',
-                        paperType: 'Original',
+                        set: 'CS',
+                        shift: 1,
+                        paperType: 'official',
                         language: 'English',
                     },
                 })
             )
-        ).toBe('GATE 2 2026');
+        ).toBe('GATE CS SET 1 2026');
+    });
+
+    it('omits the set number when shift is missing', () => {
+        expect(
+            getQuestionSourceLabel(
+                makeQuestion({
+                    metadata: {
+                        exam: 'gate',
+                        set: 'CS',
+                        paperType: 'official',
+                        language: 'English',
+                    },
+                })
+            )
+        ).toBe('GATE CS 2026');
     });
 
     it('joins multi-exam metadata', () => {
