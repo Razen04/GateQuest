@@ -15,7 +15,6 @@ import { motion } from 'framer-motion';
 import type { TouchEvent } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Line, LineChart, ResponsiveContainer } from 'recharts';
 import { useAuthStore } from '@/app/stores/useAuthStore';
 import { useStatsStore } from '@/app/stores/useStatsStore';
 // UI Components
@@ -36,13 +35,13 @@ import { Button } from '@/shared/components/ui/button';
 // Hooks & Utilities
 import { containerVariants, itemVariants } from '@/shared/utils/motionVariants';
 import { ContinueSessionWidget } from '../components/ContinueSessionWidget';
+import { MobileStudySummary } from '../components/MobileStudySummary';
 import StatCard from '../components/StatCard';
 import StreakMap from '../components/StreakMap';
 import StudyPlan from '../components/StudyPlan';
 import { StudyTimeStatCard } from '../components/StudyTimeStatCard';
 import { WebNotificationToggle } from '../components/WebNotificationToggle';
 import { slideAfterSwipe } from '../utils/heroSlides';
-import { STUDY_TREND_STROKE, studyTrend } from '../utils/studyTrend';
 
 const Dashboard = () => {
     const isLogin = useAuthStore((s) => s.user !== null && s.user.id !== '1');
@@ -68,15 +67,6 @@ const Dashboard = () => {
     );
     const featuredMockId = featuredMock?.mockId ?? null;
     const slideCount = featuredMockId ? 3 : 2;
-
-    const mobileTrend = studyTrend(
-        stats.studyTime.todaySeconds,
-        stats.studyTime.yesterdaySeconds
-    );
-    const mobileSpark = stats.studyTime.week.map((entry) => ({
-        day: entry.day,
-        minutes: Math.round(entry.seconds / 60),
-    }));
 
     const touchStart = useRef<{ x: number; y: number } | null>(null);
     const handleTouchStart = (e: TouchEvent) => {
@@ -245,62 +235,33 @@ const Dashboard = () => {
                             </p>
                         </div>
 
-                        <div className="relative z-10 mt-4 flex flex-wrap gap-2 border-t border-border pt-4 sm:hidden">
-                            <span className="inline-flex items-center gap-1.5 border border-chart-2/20 bg-chart-2/10 px-2 py-1 text-[10px] font-bold tracking-wider text-muted-foreground">
-                                <ClockIcon size={12} className="text-chart-2" />
-                                <strong className="text-foreground">
-                                    Time Spent:{' '}
-                                    {formatCountdown(
-                                        stats.studyTime.todaySeconds
-                                    )}
-                                </strong>
-                                {mobileSpark.length > 1 && (
-                                    <div className="h-3 w-6 shrink-0">
-                                        <ResponsiveContainer
-                                            width="100%"
-                                            height="100%"
-                                        >
-                                            <LineChart
-                                                data={mobileSpark}
-                                                margin={{
-                                                    top: 1,
-                                                    right: 1,
-                                                    bottom: 1,
-                                                    left: 1,
-                                                }}
-                                            >
-                                                <Line
-                                                    type="monotone"
-                                                    dataKey="minutes"
-                                                    stroke={
-                                                        STUDY_TREND_STROKE[
-                                                            mobileTrend
-                                                        ]
-                                                    }
-                                                    strokeWidth={2}
-                                                    dot={false}
-                                                    isAnimationActive={false}
-                                                />
-                                            </LineChart>
-                                        </ResponsiveContainer>
-                                    </div>
-                                )}
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 border border-primary/20 bg-primary/10 px-2 py-1 text-[10px] font-bold tracking-wider text-muted-foreground">
-                                <ChartLine size={12} className="text-primary" />
-                                <strong className="text-foreground">
-                                    Progress: {userProgress}%
-                                </strong>
-                            </span>
-                            <span className="inline-flex items-center gap-1.5 border border-chart-3/20 bg-chart-3/10 px-2 py-1 text-[10px] font-bold tracking-wider text-muted-foreground">
-                                <Medal size={12} className="text-chart-3" />
-                                <strong className="text-foreground">
-                                    Accuracy: {userAccuracy}%
-                                </strong>
-                            </span>
+                        {/* Compact stat strip (mobile only): the full cards
+                            below are too tall for small screens. */}
+                        <div className="relative z-10 mt-4 space-y-3 border-t border-border pt-4 sm:hidden">
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-[11px] tracking-wide text-muted-foreground">
+                                <span className="inline-flex items-center gap-1.5">
+                                    <ChartLine
+                                        size={12}
+                                        className="text-primary"
+                                    />
+                                    <span>Progress</span>
+                                    <strong className="text-foreground">
+                                        {userProgress}%
+                                    </strong>
+                                </span>
+                                <span className="inline-flex items-center gap-1.5">
+                                    <Medal size={12} className="text-chart-3" />
+                                    <span>Accuracy</span>
+                                    <strong className="text-foreground">
+                                        {userAccuracy}%
+                                    </strong>
+                                </span>
+                            </div>
+
+                            <MobileStudySummary studyTime={stats.studyTime} />
                         </div>
 
-                        <div className="relative z-10 mt-6 hidden grid-cols-1 gap-3 border-t border-border pt-6 sm:grid sm:grid-cols-3">
+                        <div className="relative z-10 mt-6 hidden gap-3 border-t border-border pt-6 sm:grid sm:grid-cols-3">
                             <StudyTimeStatCard studyTime={stats.studyTime} />
                             <StatCard
                                 icon={ChartLine}

@@ -7,16 +7,9 @@ import { itemVariants } from '@/shared/utils/motionVariants';
 import {
     STUDY_TREND_STROKE,
     STUDY_TREND_TEXT,
-    type StudyTrend,
+    studyDeltaText,
     studyTrend,
 } from '../utils/studyTrend';
-
-const deltaText = (today: number, yesterday: number, trend: StudyTrend) => {
-    if (yesterday === 0) return 'First day of tracking';
-    if (trend === 'flat') return 'Same as yesterday';
-    const pct = Math.round((Math.abs(today - yesterday) / yesterday) * 100);
-    return `${trend === 'up' ? '↑' : '↓'} ${formatCountdown(Math.abs(today - yesterday))} · ${pct}% vs yesterday`;
-};
 
 export function StudyTimeStatCard({
     studyTime,
@@ -80,7 +73,7 @@ export function StudyTimeStatCard({
                 )}
             </div>
             <p className={`relative mt-3 text-xs ${STUDY_TREND_TEXT[trend]}`}>
-                {deltaText(
+                {studyDeltaText(
                     studyTime.todaySeconds,
                     studyTime.yesterdaySeconds,
                     trend

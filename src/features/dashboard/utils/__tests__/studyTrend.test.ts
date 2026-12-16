@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     STUDY_TREND_STROKE,
     STUDY_TREND_TEXT,
+    studyDeltaText,
     studyTrend,
 } from '../studyTrend';
 
@@ -18,5 +19,18 @@ describe('studyTrend', () => {
         expect(STUDY_TREND_TEXT.up).toBe('text-emerald-500');
         expect(STUDY_TREND_TEXT.down).toBe('text-red-500');
         expect(STUDY_TREND_TEXT.flat).toBe('text-blue-500');
+    });
+});
+
+describe('studyDeltaText', () => {
+    it('summarises the change against yesterday', () => {
+        expect(studyDeltaText(120, 0, 'flat')).toBe('First day of tracking');
+        expect(studyDeltaText(120, 120, 'flat')).toBe('Same as yesterday');
+        expect(studyDeltaText(1800, 1200, 'up')).toBe(
+            '↑ 10m · 50% vs yesterday'
+        );
+        expect(studyDeltaText(600, 1200, 'down')).toBe(
+            '↓ 10m · 50% vs yesterday'
+        );
     });
 });
