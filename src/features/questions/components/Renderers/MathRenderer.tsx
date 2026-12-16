@@ -252,7 +252,6 @@ const MathRenderer = ({ text }: MathRendererProps) => {
                             if (!part) return null;
 
                             return parseContent(part).map((segment, index) => {
-                                // ... (Keep your existing switch statement logic EXACTLY as it was) ...
                                 switch (segment.type) {
                                     case 'math':
                                         return (
@@ -285,11 +284,16 @@ const MathRenderer = ({ text }: MathRendererProps) => {
                                             </div>
                                         );
                                     case 'tikz':
+                                        // CHANGE #2: Wrap TikzDiagram with the required container
                                         return (
-                                            <TikzDiagram
-                                                key={`${segIdx}-${index}`}
-                                                code={segment.content ?? ''}
-                                            />
+                                            <div
+                                                key={`${segIdx}-${partIdx}-${index}`}
+                                                className="my-4 w-full overflow-x-auto flex justify-center"
+                                            >
+                                                <TikzDiagram
+                                                    code={segment.content ?? ''}
+                                                />
+                                            </div>
                                         );
                                     case 'code':
                                         return (
@@ -313,13 +317,11 @@ const MathRenderer = ({ text }: MathRendererProps) => {
                                             />
                                         );
                                     case 'image':
-                                        // ... (Keep your existing image logic) ...
                                         return (
                                             <div
                                                 key={`${segIdx}-${partIdx}-${index}`}
                                                 className="image-container flex justify-center my-4 w-full text-xs"
                                             >
-                                                {/* ... existing image rendering code ... */}
                                                 <img
                                                     src={getCachedImageUrl(
                                                         segment.src

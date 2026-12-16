@@ -1,114 +1,113 @@
 /** TikZ arrives from scraped HTML, sometimes with escaped tags/entities. */
+
+/**
+ * Normalize escaped TikZ wrapper tags without decoding the entire HTML.
+ * This allows both <tikz> and &lt;tikz&gt; formats.
+ */
+const normalizeTikzTags = (value: string): string =>
+    value.replace(/&lt;(\/?)tikz\s*&gt;/gi, '<$1tikz>');
+
+/**
+ * Decode HTML entities inside extracted TikZ source.
+ * Decode &amp; last to avoid accidentally decoding nested entities twice.
+ */
 const decodeTikzContent = (value: string): string =>
     value
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&quot;/g, '"')
-        .replace(/&#0*39;|&apos;/g, "'")
-        .replace(/&amp;/g, '&')
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#0*39;|&apos;/gi, "'")
+        .replace(/&nbsp;/gi, ' ')
         .replace(/\u00a0/g, ' ')
+        .replace(/&amp;/gi, '&')
         .trim();
 
-const parseContent = (text: string) => {
-    const segments = [];
-    let remainingText = text;
+/**
+ * Find the earliest occurrence of a token.
+ */
+const findNext = (text: string, tokens: string[]): number => {
+    const positions = tokens
+        .map((token) => text.indexOf(token))
+        .filter((position) => position !== -1);
 
-    // Process the text until nothing is left
+    return positions.length > 0 ? Math.min(...positions) : -1;
+};
+
+const parseContent = (text: string) => {
+    const segments: Array<{
+        type: string;
+        content?: string;
+        language?: string;
+        alt?: string;
+        src?: string;
+    }> = [];
+
+    // Normalize only escaped TikZ wrapper tags.
+    let remainingText = normalizeTikzTags(text);
+
     while (remainingText.length > 0) {
-        // Look for next special tokens
+        // Find the next special tokens.
+        const tikzOpenRegex = /<tikz\b[^>]*>/i;
+        const tikzOpenMatch = tikzOpenRegex.exec(remainingText);
+        const nextTikz = tikzOpenMatch?.index ?? -1;
+
         const nextCodeBlock = remainingText.indexOf('```');
+        const nextBlockMath = remainingText.indexOf('$$');
         const nextInlineMath = remainingText.indexOf('$');
         const nextInlineCode = remainingText.indexOf('`');
-        const nextBlockMath = remainingText.indexOf('$$');
-        const nextLineBreak = Math.min(
-            remainingText.indexOf('<br>') !== -1
-                ? remainingText.indexOf('<br>')
-                : Infinity,
-            remainingText.indexOf('<br/>') !== -1
-                ? remainingText.indexOf('<br/>')
-                : Infinity,
-            remainingText.indexOf('<br />') !== -1
-                ? remainingText.indexOf('<br />')
-                : Infinity
-        );
-        const nextImage = remainingText.indexOf('![');
-        const nextTikz = remainingText.indexOf('<tikz>');
 
-        // Determine which token comes first
-        let tokenType = null;
+        const nextLineBreak = findNext(remainingText, [
+            '<br>',
+            '<br/>',
+            '<br />',
+        ]);
+
+        const nextImage = remainingText.indexOf('![');
+
+        // Determine which token comes first.
+        let tokenType: string | null = null;
         let tokenPos = -1;
 
-        // TikZ is checked first: its raw LaTeX can contain $, ` and other
-        // tokens that the plain-text scanner would otherwise split apart.
-        if (nextTikz !== -1) {
-            tokenPos = nextTikz;
-            tokenType = 'tikz';
-        }
+        const considerToken = (position: number, type: string) => {
+            if (position !== -1 && (tokenPos === -1 || position < tokenPos)) {
+                tokenPos = position;
+                tokenType = type;
+            }
+        };
 
-        if (
-            nextCodeBlock !== -1 &&
-            (tokenPos === -1 || nextCodeBlock < tokenPos)
-        ) {
-            tokenPos = nextCodeBlock;
-            tokenType = 'code';
-        }
+        // TikZ must be recognized before parsing its internal LaTeX.
+        considerToken(nextTikz, 'tikz');
 
-        if (
-            nextBlockMath !== -1 &&
-            (tokenPos === -1 || nextBlockMath < tokenPos)
-        ) {
-            // Check if it's really $$ and not part of a $ followed by another $
-            if (
-                nextBlockMath === 0 ||
-                remainingText[nextBlockMath - 1] !== '$'
-            ) {
-                tokenPos = nextBlockMath;
-                tokenType = 'blockMath';
+        // Fenced code blocks.
+        considerToken(nextCodeBlock, 'code');
+
+        // Block math must take precedence over inline math.
+        considerToken(nextBlockMath, 'blockMath');
+
+        // Inline math, excluding delimiters belonging to $$.
+        if (nextInlineMath !== -1) {
+            const isPartOfBlockMath =
+                remainingText[nextInlineMath + 1] === '$' ||
+                remainingText[nextInlineMath - 1] === '$';
+
+            if (!isPartOfBlockMath) {
+                considerToken(nextInlineMath, 'math');
             }
         }
 
-        if (
-            nextInlineMath !== -1 &&
-            (tokenPos === -1 || nextInlineMath < tokenPos)
-        ) {
-            // Make sure it's not part of a $$ expression
-            if (
-                (nextInlineMath === remainingText.length - 1 ||
-                    remainingText[nextInlineMath + 1] !== '$') &&
-                (nextInlineMath === 0 ||
-                    remainingText[nextInlineMath - 1] !== '$')
-            ) {
-                tokenPos = nextInlineMath;
-                tokenType = 'math';
-            }
-        }
-
-        if (
-            nextInlineCode !== -1 &&
-            (tokenPos === -1 || nextInlineCode < tokenPos)
-        ) {
-            // Make sure it's not part of a ``` fenced code block
+        // Inline code, excluding fenced code blocks.
+        if (nextInlineCode !== -1) {
             const isTriple = remainingText.startsWith('```', nextInlineCode);
+
             if (!isTriple) {
-                tokenPos = nextInlineCode;
-                tokenType = 'inlineCode';
+                considerToken(nextInlineCode, 'inlineCode');
             }
         }
 
-        if (
-            nextLineBreak !== Infinity &&
-            (tokenPos === -1 || nextLineBreak < tokenPos)
-        ) {
-            tokenPos = nextLineBreak;
-            tokenType = 'lineBreak';
-        }
+        considerToken(nextLineBreak, 'lineBreak');
+        considerToken(nextImage, 'image');
 
-        if (nextImage !== -1 && (tokenPos === -1 || nextImage < tokenPos)) {
-            tokenPos = nextImage;
-            tokenType = 'image';
-        }
-
-        // If no tokens found, add the rest as text
+        // No more special tokens.
         if (tokenType === null) {
             segments.push({
                 type: 'text',
@@ -117,7 +116,7 @@ const parseContent = (text: string) => {
             break;
         }
 
-        // Add text before the token
+        // Add text preceding the token.
         if (tokenPos > 0) {
             segments.push({
                 type: 'text',
@@ -125,11 +124,18 @@ const parseContent = (text: string) => {
             });
         }
 
-        // Process the token
+        // -----------------------------------------
+        // TikZ
+        // -----------------------------------------
         if (tokenType === 'tikz') {
-            const endPos = remainingText.indexOf('</tikz>', tokenPos);
-            if (endPos === -1) {
-                // Unclosed block, show it as text so nothing is lost.
+            const openLength = tikzOpenMatch![0].length;
+            const contentStart = tokenPos + openLength;
+
+            const remaining = remainingText.substring(contentStart);
+
+            const closeMatch = /<\/tikz\s*>/i.exec(remaining);
+
+            if (!closeMatch) {
                 segments.push({
                     type: 'text',
                     content: remainingText.substring(tokenPos),
@@ -137,26 +143,33 @@ const parseContent = (text: string) => {
                 break;
             }
 
-            const block = remainingText.substring(
-                tokenPos,
-                endPos + '</tikz>'.length
-            );
+            const block = remaining.substring(0, closeMatch.index);
+
+            // Extract TikZ source from script element if present.
             const scriptMatch =
-                /<script[^>]*type=["']text\/tikz["'][^>]*>([\s\S]*?)<\/script>/i.exec(
+                /<script\b[^>]*type=["']text\/tikz["'][^>]*>([\s\S]*?)<\/script>/i.exec(
                     block
                 );
-            const raw = scriptMatch?.[1] ?? block.replace(/<\/?tikz>/gi, '');
+
+            const raw = scriptMatch?.[1] ?? block;
 
             segments.push({
                 type: 'tikz',
                 content: decodeTikzContent(raw),
             });
-            remainingText = remainingText.substring(endPos + '</tikz>'.length);
-        } else if (tokenType === 'code') {
-            // Find the end of the code block
+
+            remainingText = remaining.substring(
+                closeMatch.index + closeMatch[0].length
+            );
+        }
+
+        // -----------------------------------------
+        // Fenced code blocks
+        // -----------------------------------------
+        else if (tokenType === 'code') {
             const endPos = remainingText.indexOf('```', tokenPos + 3);
+
             if (endPos === -1) {
-                // Unclosed code block, treat the rest as text
                 segments.push({
                     type: 'text',
                     content: remainingText.substring(tokenPos),
@@ -164,32 +177,32 @@ const parseContent = (text: string) => {
                 break;
             }
 
-            // Extract the code block content including the delimiters
             const codeBlock = remainingText.substring(tokenPos, endPos + 3);
 
-            // Extract language if specified
             let language = '';
+
             const firstLineEnd = codeBlock.indexOf('\n');
+
             if (firstLineEnd !== -1) {
-                const firstLine = codeBlock.substring(3, firstLineEnd).trim();
-                if (firstLine) {
-                    language = firstLine;
-                }
+                language = codeBlock.substring(3, firstLineEnd).trim();
             }
 
             segments.push({
                 type: 'code',
                 content: codeBlock,
-                language: language,
+                language,
             });
 
-            // Update the remaining text
             remainingText = remainingText.substring(endPos + 3);
-        } else if (tokenType === 'blockMath') {
-            // Find the end of the block math
+        }
+
+        // -----------------------------------------
+        // Block math
+        // -----------------------------------------
+        else if (tokenType === 'blockMath') {
             const endPos = remainingText.indexOf('$$', tokenPos + 2);
+
             if (endPos === -1) {
-                // Unclosed block math, treat the rest as text
                 segments.push({
                     type: 'text',
                     content: remainingText.substring(tokenPos),
@@ -197,7 +210,6 @@ const parseContent = (text: string) => {
                 break;
             }
 
-            // Extract the math content without the delimiters
             const mathContent = remainingText.substring(tokenPos + 2, endPos);
 
             segments.push({
@@ -205,13 +217,16 @@ const parseContent = (text: string) => {
                 content: mathContent,
             });
 
-            // Update the remaining text
             remainingText = remainingText.substring(endPos + 2);
-        } else if (tokenType === 'math') {
-            // Find the end of the inline math
+        }
+
+        // -----------------------------------------
+        // Inline math
+        // -----------------------------------------
+        else if (tokenType === 'math') {
             const endPos = remainingText.indexOf('$', tokenPos + 1);
+
             if (endPos === -1) {
-                // Unclosed math, treat the rest as text
                 segments.push({
                     type: 'text',
                     content: remainingText.substring(tokenPos),
@@ -219,7 +234,6 @@ const parseContent = (text: string) => {
                 break;
             }
 
-            // Extract the math content without the delimiters
             const mathContent = remainingText.substring(tokenPos + 1, endPos);
 
             segments.push({
@@ -227,13 +241,16 @@ const parseContent = (text: string) => {
                 content: mathContent,
             });
 
-            // Update the remaining text
             remainingText = remainingText.substring(endPos + 1);
-        } else if (tokenType === 'inlineCode') {
-            // Find the end of the inline code
+        }
+
+        // -----------------------------------------
+        // Inline code
+        // -----------------------------------------
+        else if (tokenType === 'inlineCode') {
             const endPos = remainingText.indexOf('`', tokenPos + 1);
+
             if (endPos === -1) {
-                // Unclosed inline code, treat the rest as text
                 segments.push({
                     type: 'text',
                     content: remainingText.substring(tokenPos),
@@ -241,7 +258,6 @@ const parseContent = (text: string) => {
                 break;
             }
 
-            // Extract the inline code content without the delimiters
             const inlineCode = remainingText.substring(tokenPos + 1, endPos);
 
             segments.push({
@@ -249,44 +265,48 @@ const parseContent = (text: string) => {
                 content: inlineCode,
             });
 
-            // Update the remaining text
             remainingText = remainingText.substring(endPos + 1);
-        } else if (tokenType === 'lineBreak') {
+        }
+
+        // -----------------------------------------
+        // HTML line breaks
+        // -----------------------------------------
+        else if (tokenType === 'lineBreak') {
             segments.push({
                 type: 'lineBreak',
             });
 
-            // Determine which <br> tag format was found and skip past it
-            if (remainingText.substring(tokenPos, tokenPos + 4) === '<br>') {
-                remainingText = remainingText.substring(tokenPos + 4);
-            } else if (
-                remainingText.substring(tokenPos, tokenPos + 5) === '<br/>'
-            ) {
-                remainingText = remainingText.substring(tokenPos + 5);
-            } else if (
-                remainingText.substring(tokenPos, tokenPos + 6) === '<br />'
-            ) {
-                remainingText = remainingText.substring(tokenPos + 6);
-            } else {
-                // Default case, just skip a bit
-                remainingText = remainingText.substring(tokenPos + 4);
-            }
-        } else if (tokenType === 'image') {
-            // Handle markdown image syntax ![alt](src)
+            const match = /^<br\s*\/?>/i.exec(
+                remainingText.substring(tokenPos)
+            );
+
+            remainingText = remainingText.substring(
+                tokenPos + (match?.[0].length ?? 4)
+            );
+        }
+
+        // -----------------------------------------
+        // Markdown images
+        // -----------------------------------------
+        else if (tokenType === 'image') {
             const closeBracketPos = remainingText.indexOf('](', tokenPos);
+
             if (closeBracketPos === -1) {
-                // Malformed image tag, treat as text
                 segments.push({
                     type: 'text',
                     content: remainingText.substring(tokenPos, tokenPos + 2),
                 });
+
                 remainingText = remainingText.substring(tokenPos + 2);
                 continue;
             }
 
-            const closeParenPos = remainingText.indexOf(')', closeBracketPos);
+            const closeParenPos = remainingText.indexOf(
+                ')',
+                closeBracketPos + 2
+            );
+
             if (closeParenPos === -1) {
-                // Malformed image tag, treat as text
                 segments.push({
                     type: 'text',
                     content: remainingText.substring(
@@ -294,12 +314,14 @@ const parseContent = (text: string) => {
                         closeBracketPos + 2
                     ),
                 });
+
                 remainingText = remainingText.substring(closeBracketPos + 2);
+
                 continue;
             }
 
-            // Extract alt text and image source
             const alt = remainingText.substring(tokenPos + 2, closeBracketPos);
+
             const src = remainingText.substring(
                 closeBracketPos + 2,
                 closeParenPos
@@ -311,7 +333,6 @@ const parseContent = (text: string) => {
                 src,
             });
 
-            // Update remaining text
             remainingText = remainingText.substring(closeParenPos + 1);
         }
     }

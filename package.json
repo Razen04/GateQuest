@@ -56,6 +56,7 @@
         "cn": "^0.5.2",
         "date-fns": "^4.1.0",
         "dexie": "^4.2.1",
+        "dompurify": "^3.5.1",
         "framer-motion": "^12.11.0",
         "gifuct-js": "^2.1.2",
         "html-react-parser": "^5.2.10",

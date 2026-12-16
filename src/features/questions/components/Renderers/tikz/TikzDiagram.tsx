@@ -1,76 +1,93 @@
-import { useEffect, useRef, useState } from 'react';
-import { compileTikz, tikzHash } from './tikzLoader';
+import React, { useEffect, useRef, useState } from 'react';
 
-const TikzDiagram = ({ code }: { code: string }) => {
-    const ref = useRef<HTMLDivElement>(null);
-    const [state, setState] = useState<
-        | { status: 'waiting' }
-        | { status: 'ready'; svg: string }
-        | { status: 'failed' }
-    >({ status: 'waiting' });
+type TikzDiagramProps = {
+    code: string;
+};
+
+const TikzDiagram: React.FC<TikzDiagramProps> = ({ code }) => {
+    const containerRef = useRef<HTMLDivElement>(null);
+    const [hasRendered, setHasRendered] = useState(false);
 
     useEffect(() => {
-        const node = ref.current;
-        if (!node) return;
+        const container = containerRef.current;
+        if (!container || !code?.trim()) return;
 
-        let active = true;
-        let started = false;
-        const start = () => {
-            if (started) return;
-            started = true;
-            compileTikz(code)
-                .then((svg) => {
-                    if (active) setState({ status: 'ready', svg });
-                })
-                .catch(() => {
-                    if (active) setState({ status: 'failed' });
-                });
+        let cancelled = false;
+        let intervalId: number | null = null;
+        setHasRendered(false);
+        container.innerHTML = '';
+
+        // TikZJax needs a <script type="text/tikz"> element as its input.
+        const script = document.createElement('script');
+        script.type = 'text/tikz';
+        script.textContent = code;
+        container.appendChild(script);
+
+        // Process manually — TikZJax only auto-scans on window.onload,
+        //    and React mounts after that.
+        const process = (): boolean => {
+            const w = window as unknown as {
+                TikZJax?: (root: Element) => unknown;
+                tikzjax?: (root: Element) => unknown;
+            };
+            const fn = w.TikZJax ?? w.tikzjax;
+            if (typeof fn === 'function') {
+                try {
+                    fn(container);
+                } catch (err) {
+                    console.warn('[TikzDiagram] TikZJax call failed', err);
+                }
+                return true;
+            }
+            return false;
         };
 
-        const observer = new IntersectionObserver(
-            (entries) => {
-                if (entries.some((entry) => entry.isIntersecting)) {
-                    observer.disconnect();
-                    start();
+        // If the defer script hasn't loaded yet, poll briefly.
+        if (!process()) {
+            let attempts = 0;
+            intervalId = window.setInterval(() => {
+                if (cancelled) {
+                    if (intervalId) window.clearInterval(intervalId);
+                    return;
                 }
-            },
-            { rootMargin: '200px' }
-        );
-        observer.observe(node);
+                if (process() || ++attempts > 50) {
+                    if (intervalId) window.clearInterval(intervalId);
+                }
+            }, 100);
+        }
+
+        // Hide the loader once the <svg> appears.
+        const observer = new MutationObserver(() => {
+            if (container.querySelector('svg')) {
+                setHasRendered(true);
+                observer.disconnect();
+            }
+        });
+        observer.observe(container, { childList: true, subtree: true });
+
+        // Safety net — TeX compilation can take several seconds on first load.
+        const timeout = window.setTimeout(() => setHasRendered(true), 15000);
 
         return () => {
-            active = false;
+            cancelled = true;
+            if (intervalId) window.clearInterval(intervalId);
             observer.disconnect();
+            window.clearTimeout(timeout);
         };
     }, [code]);
 
-    if (state.status === 'failed') {
-        return (
-            <div className="my-3 w-full">
-                <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Diagram unavailable — TikZ source
-                </p>
-                <pre className="overflow-x-auto border border-border bg-muted/40 p-3 font-mono text-[11px] leading-relaxed text-foreground">
-                    {code}
-                </pre>
-            </div>
-        );
+    if (!code?.trim()) {
+        return <div className="text-xs italic text-gray-400">No TikZ code</div>;
     }
 
     return (
-        <div
-            ref={ref}
-            className="my-3 flex w-full justify-center overflow-x-auto py-1"
-            data-tikz-id={tikzHash(code)}
-        >
-            {state.status === 'ready' ? (
-                <div
-                    className="max-w-full [&>svg]:h-auto [&>svg]:max-w-full [&>svg]:min-w-[12rem] dark:[&>svg]:invert dark:[&>svg]:brightness-90"
-                    dangerouslySetInnerHTML={{ __html: state.svg }}
-                />
-            ) : (
-                <div className="h-32 w-full max-w-md animate-pulse border border-border/60 bg-muted/30" />
+        <div className="tikz-wrapper relative">
+            {!hasRendered && (
+                <div className="text-xs italic text-gray-500">
+                    Rendering diagram…
+                </div>
             )}
+            <div key={code} ref={containerRef} className="tikz-diagram" />
         </div>
     );
 };

@@ -46,6 +46,31 @@
         } catch (e) {}
       })();
     </script>
+    <script>
+      window.TikzJaxOptions = {
+        assetBaseUrl:
+          "https://cdn.jsdelivr.net/npm/@rod2ik/tikzjax@1.6.0/dist/",
+        // Defaults
+        renderTimeout: 30000,
+        maxRetries: 1,
+        restartWorkerOnFail: true,
+        workerPool: {
+          enabled: true,
+          maxWorkers: 3,
+          reserveCpuCores: 1,
+          useDeviceMemory: true,
+          initializationRetries: 1,
+        },
+      };
+    </script>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@rod2ik/tikzjax@1.6.0/dist/fonts.min.css"
+    />
+    <script
+      src="https://cdn.jsdelivr.net/npm/@rod2ik/tikzjax@1.6.0/dist/tikzjax.min.js"
+      defer
+    ></script>
     <title>GATEQuest</title>
   </head>
 

@@ -26,9 +26,9 @@
   <a href="https://github.com/Razen04/GateQuest/blob/master/LICENSE"><img src="https://img.shields.io/github/license/Razen04/GateQuest?style=for-the-badge" alt="MIT License" /></a>
   <br />
   <img src="https://img.shields.io/badge/Questions_Bank-10,000+-blue?style=for-the-badge" alt="Question Bank" />
-  <img src="https://img.shields.io/badge/Question_Attempts-130k+-blue?style=for-the-badge" alt="Total Question Attempts" />
+  <img src="https://img.shields.io/badge/Question_Attempts-200k+-blue?style=for-the-badge" alt="Total Question Attempts" />
   <img src="https://img.shields.io/badge/DAU-50+-success?style=for-the-badge" alt="Daily Active Users" />
-  <img src="https://img.shields.io/badge/MAU-460+-orange?style=for-the-badge" alt="Monthly Active Users" />
+  <img src="https://img.shields.io/badge/MAU-500+-orange?style=for-the-badge" alt="Monthly Active Users" />
 </p>
 
 ---
