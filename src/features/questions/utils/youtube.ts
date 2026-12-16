@@ -37,6 +37,9 @@ function videoIdFromUrl(url: URL): string | null {
         if (url.pathname.startsWith('/shorts/')) {
             return url.pathname.split('/')[2] ?? null;
         }
+        if (url.pathname.startsWith('/live/')) {
+            return url.pathname.split('/')[2] ?? null;
+        }
     }
     return null;
 }

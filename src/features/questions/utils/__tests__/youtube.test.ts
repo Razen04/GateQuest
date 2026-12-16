@@ -16,6 +16,14 @@ describe('parseYouTubeVideoId', () => {
         );
     });
 
+    it('accepts live stream links', () => {
+        expect(
+            parseYouTubeVideoId(
+                'https://www.youtube.com/live/XtNpXnRyldk?t=4366&end=8153'
+            )
+        ).toBe('XtNpXnRyldk');
+    });
+
     it('accepts embed and shorts links', () => {
         expect(
             parseYouTubeVideoId(
@@ -59,6 +67,14 @@ describe('YouTube clip segments', () => {
                 'https://www.youtube.com/watch?v=IUAIytbb2mw&amp;t=2181s&amp;end=2848'
             )
         ).toEqual({ videoId: 'IUAIytbb2mw', start: 2181, end: 2848 });
+    });
+
+    it('parses clip times from a live link', () => {
+        expect(
+            parseYouTubeSegment(
+                'https://www.youtube.com/live/XtNpXnRyldk?t=4366&end=8153'
+            )
+        ).toEqual({ videoId: 'XtNpXnRyldk', start: 4366, end: 8153 });
     });
 
     it('parses start and end in clock formats', () => {

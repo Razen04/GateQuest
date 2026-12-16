@@ -1,3 +1,10 @@
+-- ═══════════════════════════════════════════════════════════════════
+-- Accept YouTube live links in video suggestions
+-- ═══════════════════════════════════════════════════════════════════
+-- Live streams use /live/VIDEO_ID instead of /watch?v=VIDEO_ID.
+-- Clip params (t/end) remain in the query string and are stored as-is.
+-- ═══════════════════════════════════════════════════════════════════
+
 create or replace function public.suggest_video (
     p_question_id uuid,
     p_url text
@@ -20,8 +27,8 @@ begin
     if v_url = '' or length(v_url) > 500 then
         return jsonb_build_object('error', 'invalid_url');
     end if;
-    -- Accept normal YouTube watch/youtu.be links and embed forms only.
-    if v_url !~* '(youtube\.com/watch\?[^[:space:]]*v=|youtu\.be/|youtube-nocookie\.com/embed/|youtube\.com/embed/)[a-z0-9_-]{11}' then
+    -- Accept watch, youtu.be, embed and live links only.
+    if v_url !~* '(youtube\.com/watch\?[^[:space:]]*v=|youtu\.be/|youtube-nocookie\.com/embed/|youtube\.com/embed/|(m\.)?youtube\.com/live/)[a-z0-9_-]{11}' then
         return jsonb_build_object('error', 'invalid_url');
     end if;
     if not exists (select 1 from public.questions where id = p_question_id) then

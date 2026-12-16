@@ -1,6 +1,6 @@
 begin;
 select
-    plan (8);
+    plan (9);
 \set qid 'a0000000-0000-0000-0000-000000000001'
 \set voter 'e4000001-0000-4000-8000-000000000001'
 delete from public.video_feedback
@@ -80,6 +80,21 @@ select
              and report_type = 'Error in explanation'
              and report_text like 'Suggested video:%'),
         'suggestion report stores the YouTube link');
+
+-- Test 9: YouTube live links with clip params are accepted. Clear the
+-- previous report first so this is a fresh suggestion.
+reset role;
+delete from public.question_reports
+where question_id = :'qid'::uuid and user_id = :'voter'::uuid;
+set LOCAL role authenticated;
+select
+    set_config('request.jwt.claim.sub', :'voter', true);
+select
+    set_config('request.jwt.claims', jsonb_build_object('sub', :'voter'::uuid, 'role', 'authenticated')::text, true);
+select
+    is (public.suggest_video (:'qid'::uuid, 'https://www.youtube.com/live/XtNpXnRyldk?t=4366&end=8153') ->> 'status',
+        'ok',
+        'YouTube live link with clip times is accepted');
 
 -- Cleanup.
 reset role;
