@@ -1,4 +1,14 @@
-# v0.12.4 - 2026-12-07 (Latest)
+# v0.12.5 - 2026-12-16 (Latest)
+
+- Added a per-paper leaderboard for PYQ tests on the result page, ranked by score, time and earliest submission.
+- Kept tier-gated Quest Mock questions out of the normal practice flow while beta mocks and shared links keep working.
+- Showed the full study-time card with trend and branch comparison on mobile, and added daily study time (or NA for older days) to the activity heatmap tooltips.
+- Fixed video suggestions and playback to accept YouTube `/live/` links with clip times.
+- Added a setting to limit Aptitude and Engineering Mathematics to your branch by default, with an option to include all branches across the roadmap, practice, topic tests and revision.
+- Added self-hosted TikZ diagram rendering in questions and explanations, with on-demand compilation, caching and a source fallback.
+- Question headers and lists now include the paper set number, e.g. "GATE CS SET 1 2026".
+
+# v0.12.4 - 2026-12-07
 
 - Added study-time tracking with active-route detection, branch peer comparison and a 7-day sparkline on the dashboard.
 - Scheduled mocks now stay in the dashboard hero rotation until the 24-hour takeover. The mobile hero is compact and swipeable.
