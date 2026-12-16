@@ -14,6 +14,12 @@ SELECT plan(3);
 -- Authenticate user
 SELECT set_config('request.jwt.claim.sub', :'TEST_USER', true);
 
+-- Legacy fixtures use universal questions from other branch sets; keep
+-- them visible by enabling the all-branch setting for this test user.
+UPDATE public.users
+SET settings = '{"allBranchQuestions":true}'::jsonb
+WHERE id = :'TEST_USER'::uuid;
+
 -- Cleanup
 TRUNCATE TABLE public.weekly_revision_set CASCADE;
 

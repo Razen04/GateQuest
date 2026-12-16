@@ -31,6 +31,14 @@ set
     notification_tags = array['role:donor', 'donor:tier-1']
 where
     id = :'user_donor';
+-- The fixture question is tagged 'CS'; give both test users a CS goal so the
+-- branch-scope filter keeps it visible.
+insert into public.user_goals (user_id, branch_id, target_exams, is_active)
+values
+    (:'user_free', 'cs', '["gate"]'::jsonb, true),
+    (:'user_donor', 'cs', '["gate"]'::jsonb, true)
+on conflict
+    do nothing;
 -- ─── Subject ──────────────────────────────────────────────────────
 insert into public.subjects (id, name, slug, is_universal)
     values (:'subject_id', 'Test', 'test', false)
@@ -85,7 +93,7 @@ select
                 public.fetch_practice_questions (:'subject_id'::uuid)
             where
                 id = :'q_reg'::uuid), 1, 'free user RPC includes the specific non-mock question');
--- Test 3: Donor — mock question included
+-- Test 3: Donor — tier-gated mock question still excluded from normal flow
 reset role;
 set LOCAL role authenticated;
 select
@@ -99,7 +107,7 @@ select
             from
                 public.fetch_practice_questions (:'subject_id'::uuid)
             where
-                id = :'q_mock'::uuid), 1, 'donor RPC includes the specific mock question');
+                id = :'q_mock'::uuid), 0, 'donor RPC excludes the tier-gated mock question');
 -- Test 4: Delta sync — future last_fetched_at returns 0 for our fixtures
 select
     is ((

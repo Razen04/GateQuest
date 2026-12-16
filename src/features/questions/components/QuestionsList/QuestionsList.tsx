@@ -1,9 +1,11 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useGoalStore } from '@/app/stores/useGoalStore';
+import { useSettingsStore } from '@/app/stores/useSettingsStore';
 import useFilters from '@/features/questions/hooks/useFilters';
 import usePagination from '@/features/questions/hooks/usePagination';
 import useUrlFilters from '@/features/questions/hooks/useUrlFilters';
+import { isSharedSubject } from '@/features/questions/utils/branchScope';
 import { notMeaningfulTags } from '@/shared/data/notMeaningfulTags';
 import type { Question, RevisionQuestion } from '@/shared/types/storage';
 import { normalizeTag } from '@/shared/utils/helper';
@@ -26,8 +28,6 @@ interface QuestionsListProps {
     mode: FilterMode;
 }
 
-const UNIVERSAL_SUBJECTS = ['aptitude', 'eng-maths'];
-
 const QuestionsList: React.FC<QuestionsListProps> = ({
     questions,
     title = 'Questions',
@@ -42,11 +42,12 @@ const QuestionsList: React.FC<QuestionsListProps> = ({
     const [showFilters, setShowFilters] = useState(false);
 
     const userGoal = useGoalStore((s) => s.userGoal);
+    const allBranchQuestions = useSettingsStore(
+        (s) => s.settings.allBranchQuestions
+    );
     const availableExam = (userGoal?.target_exams as string[]) || [];
 
-    const isUniversalSubject = subject
-        ? UNIVERSAL_SUBJECTS.includes(subject.toLowerCase())
-        : false;
+    const isBranchScopedSubject = isSharedSubject(subject);
 
     const {
         loading,
@@ -68,6 +69,26 @@ const QuestionsList: React.FC<QuestionsListProps> = ({
         branchFilter,
         setBranchFilter,
     } = useFilters(questions, subject ?? null, selectedQuestion, mode);
+
+    // Drop any stale branch selection that became hidden by the toggle.
+    useEffect(() => {
+        if (
+            !isBranchScopedSubject ||
+            allBranchQuestions ||
+            branchFilter.length === 0
+        )
+            return;
+        const allowed = (userGoal?.branch_id ?? '').toUpperCase();
+        if (branchFilter.some((b) => b.toUpperCase() !== allowed)) {
+            setBranchFilter([]);
+        }
+    }, [
+        isBranchScopedSubject,
+        allBranchQuestions,
+        branchFilter,
+        userGoal?.branch_id,
+        setBranchFilter,
+    ]);
 
     useUrlFilters({
         searchQuery,
@@ -132,6 +153,13 @@ const QuestionsList: React.FC<QuestionsListProps> = ({
     }, [questions]);
 
     const branches = useMemo(() => {
+        if (isBranchScopedSubject && !allBranchQuestions) {
+            // With branch-scoped questions on, only the user's own branch
+            // should be selectable in the filter.
+            const branch = (userGoal?.branch_id ?? '').toUpperCase();
+            return branch ? [branch] : [];
+        }
+
         const allBranches = questions.flatMap((q) => {
             const branch = q.metadata?.set;
 
@@ -141,7 +169,12 @@ const QuestionsList: React.FC<QuestionsListProps> = ({
         });
 
         return [...new Set(allBranches)].sort();
-    }, [questions]);
+    }, [
+        questions,
+        isBranchScopedSubject,
+        allBranchQuestions,
+        userGoal?.branch_id,
+    ]);
 
     return (
         <AnimatePresence mode="wait">
@@ -183,7 +216,7 @@ const QuestionsList: React.FC<QuestionsListProps> = ({
                     branchFilter={branchFilter}
                     setBranchFilter={setBranchFilter}
                     branches={branches}
-                    showBranchFilter={isUniversalSubject}
+                    showBranchFilter={isBranchScopedSubject}
                 />
 
                 <div>

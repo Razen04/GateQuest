@@ -20,6 +20,9 @@ export type Settings = {
     aiProvider: AIProvider;
     aiCustomPrompt: string;
     notifications: boolean;
+    // Show Aptitude / Engineering Mathematics questions from every branch.
+    // Off by default so the study roadmap and pools stay branch-specific.
+    allBranchQuestions: boolean;
     // Placeholder settings as of now
     shareProgress: boolean;
     dataCollection: boolean;

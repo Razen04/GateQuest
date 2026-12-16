@@ -82,21 +82,8 @@ from
         left join revision_queue rq on q.id = rq.question_id
     where
         q.verified = true
-        and (not exists (
-                select
-                    1
-                from
-                    public.mock_questions mq
-                where
-                    mq.question_id = q.id)
-                or exists (
-                    select
-                        1
-                    from
-                        public.mock_questions mq
-                    where
-                        mq.question_id = q.id
-                        and public.user_can_access_mock (mq.mock_id)))
+        and public.question_is_regular (q.id)
+        and public.question_in_branch_scope (q.id, p_branch_id)
 ),
 bucket_new as (
     select
@@ -205,4 +192,3 @@ from
     return jsonb_build_object('test_id', v_new_test_id, 'actual_count', v_actual_count, 'total_marks', v_total_marks);
 end;
 $$;
-

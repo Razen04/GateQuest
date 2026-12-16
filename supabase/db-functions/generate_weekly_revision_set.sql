@@ -49,24 +49,14 @@ begin
                 and uiq.next_review_at <= NOW()
                 and q.subject_id = any (p_valid_subjects)
                 and q.verified = true
-                and (s.is_universal = true
-                    or (q.metadata ->> 'set' = UPPER(p_branch_id)
-                        or expanded_tags.tag = any (p_target_exams)))
-                and (not exists (
-                        select
-                            1
-                        from
-                            public.mock_questions mq
-                        where
-                            mq.question_id = q.id)
-                        or exists (
-                            select
-                                1
-                            from
-                                public.mock_questions mq
-                            where
-                                mq.question_id = q.id
-                                and public.user_can_access_mock (mq.mock_id)))
+                and (
+                    (public.subject_has_branch_questions (s.id)
+                        and public.question_in_branch_scope (q.id, p_branch_id, v_user_id))
+                    or (not public.subject_has_branch_questions (s.id)
+                        and (q.metadata ->> 'set' = UPPER(p_branch_id)
+                            or expanded_tags.tag = any (p_target_exams)))
+                )
+                and public.question_is_regular (q.id)
                     limit 1)
         into
             v_has_eligible;
@@ -102,24 +92,14 @@ begin
             and uiq.next_review_at <= NOW()
             and q.subject_id = any (p_valid_subjects)
             and q.verified = true
-            and (s.is_universal = true
-                or (q.metadata ->> 'set' = UPPER(p_branch_id)
-                    or expanded_tags.tag = any (p_target_exams)))
-            and (not exists (
-                    select
-                        1
-                    from
-                        public.mock_questions mq
-                    where
-                        mq.question_id = q.id)
-                    or exists (
-                        select
-                            1
-                        from
-                            public.mock_questions mq
-                        where
-                            mq.question_id = q.id
-                            and public.user_can_access_mock (mq.mock_id))))
+            and (
+                (public.subject_has_branch_questions (s.id)
+                    and public.question_in_branch_scope (q.id, p_branch_id, v_user_id))
+                or (not public.subject_has_branch_questions (s.id)
+                    and (q.metadata ->> 'set' = UPPER(p_branch_id)
+                        or expanded_tags.tag = any (p_target_exams)))
+            )
+            and public.question_is_regular (q.id))
         insert into revision_set_questions (set_id, question_id)
     select
         v_set_id,
@@ -145,4 +125,3 @@ end;
 
 $$
 language plpgsql;
-

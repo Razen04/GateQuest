@@ -8,7 +8,16 @@ security definer
 as $$
 declare
     v_final_stats jsonb;
+    v_branch_id text;
 begin
+    select
+        branch_id
+    into
+        v_branch_id
+    from public.user_goals
+    where user_id = p_user_id
+      and is_active = true
+    limit 1;
 
     with active_goal as (
         select target_exams
@@ -77,6 +86,9 @@ begin
                 and lower(q.metadata->>'exam') = es.exam_id
             )
         )
+        and q.verified = true
+        and public.question_is_regular (q.id)
+        and public.question_in_branch_scope (q.id, v_branch_id, p_user_id)
         group by
             es.exam_id,
             q.subject_id
@@ -115,6 +127,9 @@ begin
                   and lower(q.metadata->>'exam') = es.exam_id
               )
           )
+          and q.verified = true
+          and public.question_is_regular (q.id)
+          and public.question_in_branch_scope (q.id, v_branch_id, p_user_id)
         group by
             es.exam_id,
             q.subject_id

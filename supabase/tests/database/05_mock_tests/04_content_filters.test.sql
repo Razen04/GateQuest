@@ -112,8 +112,8 @@ select
                 public.get_topic_counts (:'subject_id'::uuid)
             where
                 topic in ('Topic A', 'Topic B')),
-            2,
-            'donor get_topic_counts includes both topics');
+            1,
+            'donor get_topic_counts excludes tier-gated mock topic');
 -- ═════════════════════════════════════════════════════════════════
 -- get_exam_subject_counts
 -- ═════════════════════════════════════════════════════════════════
@@ -144,7 +144,7 @@ select
             from
                 public.get_exam_subject_counts (array['GATE'])
             where
-                subject_id = :'subject_id'::uuid), 2, 'donor get_exam_subject_counts (test subject) returns 2');
+                subject_id = :'subject_id'::uuid), 1, 'donor get_exam_subject_counts excludes tier-gated mock');
 -- ═════════════════════════════════════════════════════════════════
 -- get_critical_question_count
 -- ═════════════════════════════════════════════════════════════════
@@ -166,8 +166,8 @@ select
     set_config('request.jwt.claims', jsonb_build_object('sub', :'user_donor', 'role', 'authenticated')::text, true);
 select
     is (public.get_critical_question_count (array[:'subject_id']::uuid[]),
-        2,
-        'donor get_critical_question_count returns 2');
+        1,
+        'donor get_critical_question_count excludes tier-gated mock');
 -- ═════════════════════════════════════════════════════════════════
 -- generate_weekly_revision_set
 -- ═════════════════════════════════════════════════════════════════
@@ -210,8 +210,8 @@ select
             where
                 wrs.generated_for = :'user_donor'
                 and wrs.branch_id = 'cs'),
-            2,
-            'donor revision set has 2 questions (mock + non-mock)');
+            1,
+            'donor revision set excludes tier-gated mock');
 -- ═════════════════════════════════════════════════════════════════
 -- generate_topic_test
 -- ═════════════════════════════════════════════════════════════════
@@ -278,8 +278,8 @@ select
             where
                 tt.user_id = :'user_donor'
                 and tt.status = 'created'),
-            2,
-            'donor topic test has 2 fixture questions (mock + non-mock)');
+            1,
+            'donor topic test excludes tier-gated mock');
 select
     *
 from

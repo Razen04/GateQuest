@@ -8,6 +8,7 @@ create or replace function public.get_topic_counts (p_subject_id uuid)
     as $$
 declare
     v_user_version int;
+    v_branch_id text;
 begin
     select
         version_number
@@ -17,6 +18,16 @@ begin
         users
     where
         id = auth.uid ();
+    select
+        branch_id
+    into
+        v_branch_id
+    from
+        public.user_goals
+    where
+        user_id = auth.uid ()
+        and is_active = true
+    limit 1;
     return query
     select
         q.topic,
@@ -33,23 +44,9 @@ where
     q.subject_id = p_subject_id
         and q.topic is not null
         and q.verified = true
-        and (not exists (
-                select
-                    1
-                from
-                    public.mock_questions mq
-                where
-                    mq.question_id = q.id)
-                or exists (
-                    select
-                        1
-                    from
-                        public.mock_questions mq
-                    where
-                        mq.question_id = q.id
-                        and public.user_can_access_mock (mq.mock_id)))
+        and public.question_is_regular (q.id)
+        and public.question_in_branch_scope (q.id, v_branch_id)
         group by
             q.topic;
 end;
 $$;
-

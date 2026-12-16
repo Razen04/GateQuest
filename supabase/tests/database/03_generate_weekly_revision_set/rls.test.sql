@@ -37,6 +37,11 @@ values (
 
 select set_config('request.jwt.claim.sub', '', true);
 
+-- Legacy fixtures use universal questions from other branch sets.
+update public.users
+set settings = '{"allBranchQuestions":true}'::jsonb
+where id = :'TEST_USER'::uuid;
+
 select throws_ok(
     format(
         $$

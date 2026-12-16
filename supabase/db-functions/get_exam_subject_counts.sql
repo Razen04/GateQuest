@@ -4,7 +4,19 @@ create or replace function public.get_exam_subject_counts (target_exams text[])
         exam_specific_count bigint
     )
     as $$
+declare
+    v_branch_id text;
 begin
+    select
+        branch_id
+    into
+        v_branch_id
+    from
+        public.user_goals
+    where
+        user_id = auth.uid ()
+        and is_active = true
+    limit 1;
     return query
     select
         q.subject_id,
@@ -20,27 +32,16 @@ begin
             else
                 '["GATE"]'::jsonb
             end) as expanded_tags (tag)
-where (s.is_universal = true
-        or expanded_tags.tag = any (target_exams))
+where (
+        (public.subject_has_branch_questions (q.subject_id)
+            and public.question_in_branch_scope (q.id, v_branch_id))
+        or (not public.subject_has_branch_questions (q.subject_id)
+            and expanded_tags.tag = any (target_exams))
+    )
         and q.verified = true
-        and (not exists (
-                select
-                    1
-                from
-                    public.mock_questions mq
-                where
-                    mq.question_id = q.id)
-                or exists (
-                    select
-                        1
-                    from
-                        public.mock_questions mq
-                    where
-                        mq.question_id = q.id
-                        and public.user_can_access_mock (mq.mock_id)))
+        and public.question_is_regular (q.id)
         group by
             q.subject_id;
 end;
 $$
 language plpgsql;
-

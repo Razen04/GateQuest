@@ -30,6 +30,19 @@ insert into public.user_question_activity (
 ('11111111-1111-1111-1111-111111111111'::uuid, 'a0000000-0000-0000-0000-000000000014'::uuid, '33333333-3333-3333-3333-333333333333'::uuid, 'cs', false, now(), 1, 1),
 ('11111111-1111-1111-1111-111111111111'::uuid, 'a0000000-0000-0000-0000-000000000014'::uuid, '33333333-3333-3333-3333-333333333333'::uuid, 'cs', true,  now(), 1, 1);
 
+-- Legacy fixture question has no branch tag; give it one for this test.
+update public.questions
+set metadata = coalesce(metadata, '{}'::jsonb) || '{"set":"CS"}'::jsonb
+where id in (
+    'a0000000-0000-0000-0000-000000000014'::uuid,
+    'a0000000-0000-0000-0000-000000000015'::uuid
+);
+-- Extra own-branch questions so the daily target has a positive remainder.
+insert into public.questions (id, year, question_number, subject, subject_id, topic, question_type, question, options, correct_answer, marks, difficulty, explanation, source, added_by, verified, metadata)
+values
+    ('b1000001-0000-4000-8000-000000000001'::uuid, 2026, 3, 'Data Structures & Algorithms', '33333333-3333-3333-3333-333333333333'::uuid, 'Trees', 'multiple-choice', 'Q?', array['A'], '[0]'::jsonb, 1, 'Easy', 'E', 'Test', 'test', true, '{"set":"CS","exam":"gate"}'::jsonb),
+    ('b1000002-0000-4000-8000-000000000002'::uuid, 2026, 4, 'Data Structures & Algorithms', '33333333-3333-3333-3333-333333333333'::uuid, 'Stacks', 'multiple-choice', 'Q?', array['A'], '[0]'::jsonb, 1, 'Easy', 'E', 'Test', 'test', true, '{"set":"CS","exam":"gate"}'::jsonb);
+
 -- test 1: accuracy rounding
 select is(
     (calc_user_metrics('11111111-1111-1111-1111-111111111111'::uuid)->'global_stats'->>'overall_accuracy')::int,

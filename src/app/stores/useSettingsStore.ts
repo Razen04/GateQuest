@@ -20,6 +20,7 @@ const defaultSettings: Settings = {
     aiCustomPrompt: DEFAULT_TEMPLATE,
     notifications: false,
     is_beta: false,
+    allBranchQuestions: false,
     mode: 'dark',
     accent: 'default',
 };

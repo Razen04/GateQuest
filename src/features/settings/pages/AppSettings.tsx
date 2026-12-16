@@ -97,6 +97,15 @@ const AppSettings = () => {
                     <AccentPicker isLoading={isLoading} />
 
                     <ToggleSwitch
+                        icon={<GitBranch size={20} />}
+                        title="Questions from All Branches"
+                        description="Include every branch's Aptitude and Engineering Mathematics questions. Off by default so the study roadmap and practice stay branch-specific"
+                        isOn={settings.allBranchQuestions}
+                        onToggle={() => toggleSettings('allBranchQuestions')}
+                        disabled={isLoading}
+                    />
+
+                    <ToggleSwitch
                         icon={<BellRinging size={20} />}
                         title="Web Push Notifications"
                         description="Receive streak reminders, goal alerts, and exam schedule updates"

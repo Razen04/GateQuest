@@ -8,7 +8,16 @@ security definer
 as $$
 declare
     v_global_stats jsonb;
+    v_branch_id text;
 begin
+    select
+        branch_id
+    into
+        v_branch_id
+    from public.user_goals
+    where user_id = p_user_id
+      and is_active = true
+    limit 1;
 
     /*
      * Subjects belonging to the user's CURRENT active goal.
@@ -53,6 +62,7 @@ begin
 
         where uqa.user_id = p_user_id
           and uqa.user_version_number = p_version_number
+          and public.question_in_branch_scope (q.id, v_branch_id, p_user_id)
     ),
 
     /*
@@ -69,6 +79,7 @@ begin
         join goal_subjects gs
             on gs.subject_id = q.subject_id
 
+        where public.question_in_branch_scope (q.id, v_branch_id, p_user_id)
         group by q.question_type
     ),
 
@@ -105,6 +116,7 @@ begin
 
         where uqa.user_id = p_user_id
           and uqa.user_version_number = p_version_number
+          and public.question_in_branch_scope (q.id, v_branch_id, p_user_id)
 
         group by q.question_type
     ),

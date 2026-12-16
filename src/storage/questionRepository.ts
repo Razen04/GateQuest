@@ -25,6 +25,14 @@ const bulkUpsertQuestions = async (questions: Question[]) => {
     await db.questions.bulkPut(questions);
 };
 
+const clearSubjectSyncMetadata = async (subjectId: string) => {
+    await db.questions_sync_metadata.delete(subjectId);
+};
+
+const clearAllSubjectSyncMetadata = async () => {
+    await db.questions_sync_metadata.clear();
+};
+
 const updateSubjectSyncMetadata = async (
     subject_id: string,
     last_fetched_at?: string | undefined
@@ -45,6 +53,8 @@ const updateSubjectSyncMetadata = async (
 
 export {
     bulkUpsertQuestions,
+    clearAllSubjectSyncMetadata,
+    clearSubjectSyncMetadata,
     getAllQuestions,
     getQuestionByIds,
     getQuestionsBySubject,

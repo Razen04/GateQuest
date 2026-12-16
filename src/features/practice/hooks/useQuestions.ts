@@ -2,15 +2,22 @@
 // It handles loading and error states, and implements a caching strategy using localStorage to reduce network requests.
 // It also compresses data to save space in localStorage and handles migration for existing uncompressed data.
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useGoalStore } from '@/app/stores/useGoalStore';
+import { useSettingsStore } from '@/app/stores/useSettingsStore';
+import {
+    isQuestionInScope,
+    isSharedSubject,
+} from '@/features/questions/utils/branchScope';
 import useGoal from '@/shared/hooks/useGoal';
 import type { Question } from '@/shared/types/storage';
 import { sortQuestionsByYear } from '@/shared/utils/helper';
 import { supabase } from '@/shared/utils/supabaseClient';
 import {
     bulkUpsertQuestions,
+    clearAllSubjectSyncMetadata,
+    clearSubjectSyncMetadata,
     getQuestionsBySubject,
     getSubjectSyncMetadata,
     updateSubjectSyncMetadata,
@@ -46,6 +53,9 @@ const getLatestTimestamp = (
     return max;
 };
 
+// Bump this when the cache needs rebuilding after a scope/filter fix.
+const BRANCH_SCOPE_RESYNC_KEY = 'gatequest-branch-scope-resync-v2';
+
 // Questions fetch using supabase, routed through the RPC so mock
 // questions are gated by tier + session server-side. RLS alone would
 // allow any participant; the RPC is stricter (tier-1+ AND completed
@@ -63,8 +73,9 @@ const fetchQuestionsBySubject = async (
     });
 
     if (error) {
-        console.error('Error fetching questions: ', error.message);
-        return [];
+        // Surface the failure so the caller does not mark the sync (or the
+        // one-time resync) as completed.
+        throw new Error(`Error fetching questions: ${error.message}`);
     }
 
     return (data || []) as Question[];
@@ -77,16 +88,49 @@ const useQuestions = (subjectId: string | undefined) => {
     const [error, setError] = useState('');
 
     const userGoal = useGoalStore((s) => s.userGoal);
+    const subjects = useGoalStore((s) => s.subjects);
+    const allBranchQuestions = useSettingsStore(
+        (s) => s.settings.allBranchQuestions
+    );
     const { getPracticeSubjects } = useGoal();
 
     // we will filter questions in-memory for display
     const filteredQuestions = useMemo(() => {
         const activeExams = (userGoal?.target_exams as string[]) || [];
+        const branchId = userGoal?.branch_id ?? '';
+        const subject = subjects.find((item) => item.id === subjectId);
+        const isBranchScopedSubject = isSharedSubject(subject?.slug);
 
-        return allQuestions.filter((q) =>
-            isQuestionInActiveExams(q, activeExams)
+        return allQuestions.filter(
+            (q) =>
+                isQuestionInActiveExams(q, activeExams) &&
+                isQuestionInScope(
+                    q,
+                    branchId,
+                    allBranchQuestions,
+                    isBranchScopedSubject
+                )
         );
-    }, [allQuestions, userGoal?.target_exams, getPracticeSubjects, subjectId]);
+    }, [
+        allQuestions,
+        userGoal?.target_exams,
+        userGoal?.branch_id,
+        allBranchQuestions,
+        subjects,
+        subjectId,
+        getPracticeSubjects,
+        subjectId,
+    ]);
+
+    // When the branch scope changes, force a full sync: the delta timestamp
+    // would otherwise skip questions that were excluded on the previous sync.
+    const previousScope = useRef(allBranchQuestions);
+    useEffect(() => {
+        if (previousScope.current !== allBranchQuestions) {
+            previousScope.current = allBranchQuestions;
+            if (subjectId) void clearSubjectSyncMetadata(subjectId);
+        }
+    }, [allBranchQuestions, subjectId]);
 
     useEffect(() => {
         // A guard to prevent fetching if the subject is not yet defined.
@@ -110,8 +154,25 @@ const useQuestions = (subjectId: string | undefined) => {
 
                 // Background Sync
                 const syncMeta = await getSubjectSyncMetadata(subjectId);
-                const lastFetched = syncMeta?.last_fetched_at;
-                const lastSynced = syncMeta?.last_sync;
+                // One-time full resync: older caches were filled while the
+                // branch filter incorrectly scoped shared subjects.
+                const needsScopeResync = (() => {
+                    try {
+                        return !localStorage.getItem(BRANCH_SCOPE_RESYNC_KEY);
+                    } catch {
+                        return false;
+                    }
+                })();
+                const lastFetched = needsScopeResync
+                    ? undefined
+                    : syncMeta?.last_fetched_at;
+                const lastSynced = needsScopeResync
+                    ? undefined
+                    : syncMeta?.last_sync;
+
+                if (needsScopeResync) {
+                    await clearAllSubjectSyncMetadata();
+                }
 
                 let remoteUpdates: Question[] = [];
                 let remotedFetched = false;
@@ -126,6 +187,15 @@ const useQuestions = (subjectId: string | undefined) => {
                     ); // we will sync everything
                     await updateSubjectSyncMetadata(subjectId);
                     remotedFetched = true;
+                    // Only mark the one-time resync as done once the fetch
+                    // succeeded; a failed request is retried on the next load.
+                    if (needsScopeResync) {
+                        try {
+                            localStorage.setItem(BRANCH_SCOPE_RESYNC_KEY, '1');
+                        } catch {
+                            // Storage may be unavailable; retry next load.
+                        }
+                    }
                 }
 
                 if (remoteUpdates.length > 0) {
@@ -166,7 +236,7 @@ const useQuestions = (subjectId: string | undefined) => {
         return () => {
             isMounted = false;
         };
-    }, [subjectId]); // The effect re-runs whenever the subject
+    }, [subjectId, allBranchQuestions]); // Re-sync when the branch scope changes
 
     // Expose the questions, loading state, and error state to the component.
     return { questions: filteredQuestions, isLoading, error };
