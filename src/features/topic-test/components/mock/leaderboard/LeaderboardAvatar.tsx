@@ -5,7 +5,14 @@ import type { MockLeaderboardEntry } from '@/shared/types/mock';
  * Leaderboard avatar with the donor's animated tier frame when they have one.
  * The tier comes from the leaderboard RPC; non-donors get an ordinary avatar.
  */
-export function LeaderboardAvatar({ entry }: { entry: MockLeaderboardEntry }) {
+interface LeaderboardUser {
+    name: string | null;
+    username: string | null;
+    avatar: string | null;
+    tier: MockLeaderboardEntry['tier'];
+}
+
+export function LeaderboardAvatar({ entry }: { entry: LeaderboardUser }) {
     const initial = (entry.name || entry.username || '?')
         .charAt(0)
         .toUpperCase();

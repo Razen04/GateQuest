@@ -1470,6 +1470,10 @@ export type Database = {
                 Args: { p_mock_id: string };
                 Returns: Json;
             };
+            get_pyq_paper_leaderboard: {
+                Args: { p_paper_id: string; p_duration_seconds?: number };
+                Returns: Json;
+            };
             get_mock_session_time: {
                 Args: { p_test_id: string };
                 Returns: Json;

@@ -1,4 +1,10 @@
-import type { PyqPaper } from '@/shared/types/pyq';
+import papersCs from '@/shared/data/papers/cs-gate-pyq-papers.json';
+import papersDa from '@/shared/data/papers/da-gate-pyq-papers.json';
+import papersEc from '@/shared/data/papers/ec-gate-pyq-papers.json';
+import papersEe from '@/shared/data/papers/ee-gate-pyq-papers.json';
+import papersMe from '@/shared/data/papers/me-gate-pyq-papers.json';
+import papersXl from '@/shared/data/papers/xl-gate-pyq-papers.json';
+import type { PyqLeaderboardResponse, PyqPaper } from '@/shared/types/pyq';
 import type { Attempt, Question } from '@/shared/types/storage';
 import type { Json } from '@/shared/types/supabase';
 import { supabase } from '@/shared/utils/supabaseClient';
@@ -206,3 +212,32 @@ export const createTestFromPaper = async (
     });
     return { data, error };
 };
+
+const ALL_PAPERS = [
+    ...(papersCs as PyqPaper[]),
+    ...(papersDa as PyqPaper[]),
+    ...(papersEe as PyqPaper[]),
+    ...(papersMe as PyqPaper[]),
+    ...(papersEc as PyqPaper[]),
+    ...(papersXl as PyqPaper[]),
+];
+
+/** Window used by the PYQ leaderboard's attempt-time sanity check. */
+export const getPyqPaperDurationSeconds = (paperId?: string | null): number => {
+    if (!paperId) return 0;
+    const paper = ALL_PAPERS.find((p) => p.id === paperId);
+    return paper ? paper.durationMinutes * 60 : 0;
+};
+
+export async function getPyqPaperLeaderboard(
+    paperId: string,
+    durationSeconds?: number
+): Promise<PyqLeaderboardResponse | { error: string }> {
+    const { data, error } = await supabase.rpc('get_pyq_paper_leaderboard', {
+        p_paper_id: paperId,
+        p_duration_seconds:
+            durationSeconds ?? getPyqPaperDurationSeconds(paperId),
+    });
+    if (error) return { error: error.message };
+    return data as unknown as PyqLeaderboardResponse;
+}

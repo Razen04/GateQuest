@@ -17,6 +17,7 @@ import type { Attempt, TestSession } from '@/shared/types/storage';
 import { formatTime } from '@/shared/utils/helper';
 import { containerVariants, itemVariants } from '@/shared/utils/motionVariants';
 import { AttemptCountsStrip } from '../components/AttemptCountsStrip';
+import { PyqLeaderboardSection } from '../components/pyq/PyqLeaderboardSection';
 import TestAnalysisBody from '../components/test-result/TestAnalysisBody';
 import type { FullAttempt } from '../types/testTypes';
 import { effectiveAttemptSeconds } from '../utils/mockFormat';
@@ -69,6 +70,12 @@ export default function TopicTestResult() {
             ),
         [attempts]
     );
+
+    // PYQ sessions carry a stable paper id; custom topic tests do not.
+    const pyqPaperId =
+        session.paper_id && !session.paper_id.startsWith('mock-')
+            ? session.paper_id
+            : null;
 
     const questionSeconds = attempts.reduce(
         (sum, a) => sum + (a.time_spent_seconds ?? 0),
@@ -205,6 +212,12 @@ export default function TopicTestResult() {
                         testId={testId!}
                     />
                 </motion.div>
+
+                {pyqPaperId && (
+                    <motion.div variants={itemVariants}>
+                        <PyqLeaderboardSection paperId={pyqPaperId} />
+                    </motion.div>
+                )}
 
                 <motion.div
                     variants={itemVariants}
