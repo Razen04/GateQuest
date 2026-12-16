@@ -1,3 +1,14 @@
+/** TikZ arrives from scraped HTML, sometimes with escaped tags/entities. */
+const decodeTikzContent = (value: string): string =>
+    value
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#0*39;|&apos;/g, "'")
+        .replace(/&amp;/g, '&')
+        .replace(/\u00a0/g, ' ')
+        .trim();
+
 const parseContent = (text: string) => {
     const segments = [];
     let remainingText = text;
@@ -21,10 +32,18 @@ const parseContent = (text: string) => {
                 : Infinity
         );
         const nextImage = remainingText.indexOf('![');
+        const nextTikz = remainingText.indexOf('<tikz>');
 
         // Determine which token comes first
         let tokenType = null;
         let tokenPos = -1;
+
+        // TikZ is checked first: its raw LaTeX can contain $, ` and other
+        // tokens that the plain-text scanner would otherwise split apart.
+        if (nextTikz !== -1) {
+            tokenPos = nextTikz;
+            tokenType = 'tikz';
+        }
 
         if (
             nextCodeBlock !== -1 &&
@@ -107,7 +126,33 @@ const parseContent = (text: string) => {
         }
 
         // Process the token
-        if (tokenType === 'code') {
+        if (tokenType === 'tikz') {
+            const endPos = remainingText.indexOf('</tikz>', tokenPos);
+            if (endPos === -1) {
+                // Unclosed block, show it as text so nothing is lost.
+                segments.push({
+                    type: 'text',
+                    content: remainingText.substring(tokenPos),
+                });
+                break;
+            }
+
+            const block = remainingText.substring(
+                tokenPos,
+                endPos + '</tikz>'.length
+            );
+            const scriptMatch =
+                /<script[^>]*type=["']text\/tikz["'][^>]*>([\s\S]*?)<\/script>/i.exec(
+                    block
+                );
+            const raw = scriptMatch?.[1] ?? block.replace(/<\/?tikz>/gi, '');
+
+            segments.push({
+                type: 'tikz',
+                content: decodeTikzContent(raw),
+            });
+            remainingText = remainingText.substring(endPos + '</tikz>'.length);
+        } else if (tokenType === 'code') {
             // Find the end of the code block
             const endPos = remainingText.indexOf('```', tokenPos + 3);
             if (endPos === -1) {

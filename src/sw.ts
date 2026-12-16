@@ -16,10 +16,26 @@ cleanupOutdatedCaches();
 // On build, Vite swaps out this to our master array of static cached assets
 precacheAndRoute(self.__WB_MANIFEST);
 
+// Cache vendored TikZJax assets separately (140 fonts, so they need their
+// own quota rather than sharing the KaTeX font cache).
+registerRoute(
+    ({ url }) => url.pathname.startsWith('/tikzjax/'),
+    new CacheFirst({
+        cacheName: 'tikzjax-cache',
+        plugins: [
+            new ExpirationPlugin({
+                maxEntries: 200,
+                maxAgeSeconds: 30 * 24 * 60 * 60, // 30 days
+            }) as unknown as WorkboxPlugin,
+        ],
+    })
+);
+
 // Cache KaTeX fonts on demand via CacheFirst (valid for 1 year)
 registerRoute(
     ({ request, url }) =>
-        request.destination === 'font' || url.pathname.includes('KaTeX_'),
+        !url.pathname.startsWith('/tikzjax/') &&
+        (request.destination === 'font' || url.pathname.includes('KaTeX_')),
     new CacheFirst({
         cacheName: 'katex-fonts-cache',
         plugins: [

@@ -4,6 +4,7 @@ import 'katex/dist/katex.min.css';
 import CodeBlockRenderer from '../Renderers/CodeBlockRenderer.js';
 import TableRenderer from '../Renderers/TableRenderer.js';
 import parseContent from './parseContent.js';
+import TikzDiagram from './tikz/TikzDiagram';
 import 'prismjs/themes/prism-tomorrow.css';
 // @ts-expect-error Don't really know why TS is showing error (help me)
 import 'prismjs/components/prism-c';
@@ -282,6 +283,13 @@ const MathRenderer = ({ text }: MathRendererProps) => {
                                                     )}
                                                 />
                                             </div>
+                                        );
+                                    case 'tikz':
+                                        return (
+                                            <TikzDiagram
+                                                key={`${segIdx}-${index}`}
+                                                code={segment.content ?? ''}
+                                            />
                                         );
                                     case 'code':
                                         return (
