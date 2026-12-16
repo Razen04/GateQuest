@@ -2,6 +2,11 @@ import { ResponsiveTimeRange } from '@nivo/calendar';
 import { ChartBar } from '@phosphor-icons/react';
 import { motion } from 'framer-motion';
 import { useMemo } from 'react';
+import {
+    formatHeatmapTime,
+    heatmapDays,
+    heatmapLevels,
+} from '@/shared/utils/heatmap';
 import { itemVariants } from '@/shared/utils/motionVariants.ts';
 import { eyebrow, glassPanel } from '../styles/profileTheme';
 import type { ProfileData } from '../types/profile';
@@ -34,34 +39,16 @@ export default function ProfileHeatmap({ heatmapData }: ProfileHeatmapProps) {
         };
     }, []);
 
-    // Determine max value for level normalization
-    const maxCount = useMemo(() => {
-        const values = Object.values(heatmapData?.data ?? {}).map(Number);
-        if (values.length === 0) return 1;
-        return Math.max(...values, 1);
+    const dayData = useMemo(() => {
+        const levels = heatmapLevels(heatmapDays(heatmapData));
+        return {
+            byDay: new Map(levels.map((entry) => [entry.day, entry])),
+            chart: levels.map((entry) => ({
+                day: entry.day,
+                value: entry.level,
+            })),
+        };
     }, [heatmapData]);
-
-    // Map counts into 5 activity level tiers
-    const bucketedData = useMemo(() => {
-        return Object.entries(heatmapData?.data ?? {}).map(([date, count]) => {
-            const numericCount = Number(count);
-            const normalized = numericCount / maxCount;
-
-            let level = 0;
-            if (normalized > 0.8) level = 5;
-            else if (normalized > 0.6) level = 4;
-            else if (normalized > 0.4) level = 3;
-            else if (normalized > 0.2) level = 2;
-            else if (normalized > 0) level = 1;
-
-            return {
-                day: date,
-                value: level,
-            };
-        });
-    }, [heatmapData, maxCount]);
-
-    const heatmapLookup = heatmapData?.data ?? {};
 
     if (!heatmapData || Object.keys(heatmapData.data ?? {}).length === 0) {
         return (
@@ -91,7 +78,7 @@ export default function ProfileHeatmap({ heatmapData }: ProfileHeatmapProps) {
                 <div className="relative w-full overflow-x-auto overflow-y-visible no-scrollbar pt-6">
                     <div className="h-[210px] min-w-[850px] sm:min-w-full pr-2">
                         <ResponsiveTimeRange
-                            data={bucketedData}
+                            data={dayData.chart}
                             from={dateBounds.from}
                             to={dateBounds.to}
                             emptyColor="var(--heatmap-0)"
@@ -120,7 +107,7 @@ export default function ProfileHeatmap({ heatmapData }: ProfileHeatmapProps) {
                                 },
                             }}
                             tooltip={({ day }) => {
-                                const attempts = heatmapLookup[day] ?? 0;
+                                const entry = dayData.byDay.get(String(day));
                                 return (
                                     <div className="border border-border bg-popover/80 px-3 py-2 text-xs backdrop-blur-2xl shadow-xl rounded-md">
                                         <div className="font-semibold text-foreground">
@@ -129,7 +116,15 @@ export default function ProfileHeatmap({ heatmapData }: ProfileHeatmapProps) {
                                         <div className="mt-1 text-muted-foreground">
                                             Attempts{' '}
                                             <span className="font-semibold text-chart-1">
-                                                {attempts}
+                                                {entry?.questions ?? 0}
+                                            </span>
+                                        </div>
+                                        <div className="mt-0.5 text-muted-foreground">
+                                            Time studied{' '}
+                                            <span className="font-semibold text-chart-1">
+                                                {formatHeatmapTime(
+                                                    entry?.seconds ?? null
+                                                )}
                                             </span>
                                         </div>
                                     </div>

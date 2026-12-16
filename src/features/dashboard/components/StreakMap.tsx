@@ -2,6 +2,11 @@ import { ResponsiveTimeRange } from '@nivo/calendar';
 import { motion } from 'framer-motion';
 import { useMemo } from 'react';
 import type { Stats } from '@/shared/types/Stats.ts';
+import {
+    formatHeatmapTime,
+    heatmapDays,
+    heatmapLevels,
+} from '@/shared/utils/heatmap';
 import { itemVariants } from '@/shared/utils/motionVariants.ts';
 
 type StreakMapType = {
@@ -49,53 +54,15 @@ const StreakMap = ({ stats }: StreakMapType) => {
         };
     }, [heatmapObj]);
 
-    const bucketedData = useMemo(() => {
-        const rawData = heatmapObj?.data ?? {};
-
-        const entries = Array.isArray(rawData)
-            ? rawData.map((item) => ({
-                  day: item.date ?? item.day,
-                  raw: Number(item.count ?? item.value ?? 0),
-              }))
-            : Object.entries(rawData).map(([date, count]) => ({
-                  day: date,
-                  raw: Number(count),
-              }));
-
-        const max = Math.max(...entries.map((e) => e.raw), 1);
-
-        return entries.map(({ day, raw }) => {
-            const normalized = raw / max;
-            let value = 0;
-
-            if (normalized > 0.8) value = 5;
-            else if (normalized > 0.6) value = 4;
-            else if (normalized > 0.4) value = 3;
-            else if (normalized > 0.2) value = 2;
-            else if (normalized > 0) value = 1;
-
-            return { day, value };
-        });
-    }, [heatmapObj]);
-
-    const rawLookup = useMemo(() => {
-        const rawData = heatmapObj?.data ?? {};
-
-        if (Array.isArray(rawData)) {
-            return Object.fromEntries(
-                rawData.map((item) => [
-                    item.date ?? item.day,
-                    Number(item.count ?? item.value ?? 0),
-                ])
-            );
-        }
-
-        return Object.fromEntries(
-            Object.entries(rawData).map(([date, count]) => [
-                date,
-                Number(count),
-            ])
-        );
+    const dayData = useMemo(() => {
+        const levels = heatmapLevels(heatmapDays(heatmapObj));
+        return {
+            byDay: new Map(levels.map((entry) => [entry.day, entry])),
+            chart: levels.map((entry) => ({
+                day: entry.day,
+                value: entry.level,
+            })),
+        };
     }, [heatmapObj]);
 
     const streakCards = [
@@ -224,7 +191,7 @@ const StreakMap = ({ stats }: StreakMapType) => {
                 >
                     <div className="h-[190px] min-w-[1200px] sm:min-w-full">
                         <ResponsiveTimeRange
-                            data={bucketedData}
+                            data={dayData.chart}
                             from={fromIso}
                             to={toIso}
                             emptyColor="var(--heatmap-0)"
@@ -241,26 +208,37 @@ const StreakMap = ({ stats }: StreakMapType) => {
                             dayRadius={0}
                             dayBorderWidth={2}
                             dayBorderColor="transparent"
-                            tooltip={({ day }) => (
-                                <div
-                                    className="
-                                    z-10 border border-border
-                                    bg-popover text-popover-foreground
-                                    shadow-xl backdrop-blur-xl
-                                    px-3 py-2 text-xs
-                                    font-sans
-                                "
-                                >
-                                    <strong>{day}</strong>
+                            tooltip={({ day }) => {
+                                const entry = dayData.byDay.get(String(day));
+                                return (
+                                    <div
+                                        className="
+                                        z-10 border border-border
+                                        bg-popover text-popover-foreground
+                                        shadow-xl backdrop-blur-xl
+                                        px-3 py-2 text-xs
+                                        font-sans
+                                    "
+                                    >
+                                        <strong>{day}</strong>
 
-                                    <div className="mt-1 text-muted-foreground">
-                                        Questions solved:{' '}
-                                        <strong className="text-popover-foreground">
-                                            {rawLookup[day] ?? 0}
-                                        </strong>
+                                        <div className="mt-1 text-muted-foreground">
+                                            Questions solved:{' '}
+                                            <strong className="text-popover-foreground">
+                                                {entry?.questions ?? 0}
+                                            </strong>
+                                        </div>
+                                        <div className="mt-0.5 text-muted-foreground">
+                                            Time studied:{' '}
+                                            <strong className="text-popover-foreground">
+                                                {formatHeatmapTime(
+                                                    entry?.seconds ?? null
+                                                )}
+                                            </strong>
+                                        </div>
                                     </div>
-                                </div>
-                            )}
+                                );
+                            }}
                             theme={{
                                 background: 'transparent',
                                 text: {

@@ -19,12 +19,17 @@ export interface Streaks {
     learning_longest: number;
 }
 
+/** One heatmap day. `seconds` is null for days before study-time tracking. */
 export interface HeatmapEntry {
-    date: string;
-    count: number;
+    questions: number;
+    seconds: number | null;
 }
 
-export type Heatmap = HeatmapEntry[];
+export interface Heatmap {
+    data: Record<string, HeatmapEntry>;
+    from_date: string;
+    to_date: string;
+}
 
 export interface StudyPlan {
     totalQuestions: number;

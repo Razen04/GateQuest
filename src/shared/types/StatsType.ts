@@ -1,7 +1,7 @@
-import type { SubjectStat } from './Stats';
+import type { Heatmap, SubjectStat } from './Stats';
 
 export interface DashboardResponse {
-    heatmap: { date: string; count: number }[];
+    heatmap: Heatmap;
     profile: {
         college: string;
         total_xp: number;

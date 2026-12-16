@@ -36,7 +36,7 @@ const defaultStats: Stats = {
         learning_longest: 0,
         learning_current: 0,
     },
-    heatmapData: [],
+    heatmapData: { data: {}, from_date: '', to_date: '' },
     studyPlan: {
         totalQuestions: 0,
         uniqueAttemptCount: 0,
@@ -206,7 +206,11 @@ export const useStatsStore = create<StatsState>()(
                                 subjectStats: defaultSubjectStats,
                                 subjectStatsMap: newSubjectStatsMap,
                                 question: new Set(),
-                                heatmapData: dashboardData.heatmap || [],
+                                heatmapData: dashboardData.heatmap ?? {
+                                    data: {},
+                                    from_date: '',
+                                    to_date: '',
+                                },
                                 streaks: {
                                     learning_current:
                                         dashboardData.streaks

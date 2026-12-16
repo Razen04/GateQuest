@@ -150,7 +150,13 @@ describe('updateStats', () => {
                         learning_current: 2,
                         learning_longest: 5,
                     },
-                    heatmap: [{ date: '2025-01-01', count: 5 }],
+                    heatmap: {
+                        data: {
+                            '2025-01-01': { questions: 5, seconds: 3600 },
+                        },
+                        from_date: '2025-02-08',
+                        to_date: '2026-02-06',
+                    },
                 }),
                 error: null,
             });
@@ -164,9 +170,13 @@ describe('updateStats', () => {
             expect(stats.subjectStatsMap).toEqual({
                 GATE: [{ id: 's1' }, { id: 's2' }],
             });
-            expect(stats.heatmapData).toEqual([
-                { date: '2025-01-01', count: 5 },
-            ]);
+            expect(stats.heatmapData).toEqual({
+                data: {
+                    '2025-01-01': { questions: 5, seconds: 3600 },
+                },
+                from_date: '2025-02-08',
+                to_date: '2026-02-06',
+            });
             expect(stats.streaks).toEqual({
                 study_current: 7,
                 study_longest: 14,
